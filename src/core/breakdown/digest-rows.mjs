@@ -2,8 +2,8 @@
 // A row is ROW_WIDTH numbers [slot, model, band, bucket, target, est, repeat, input, cacheRead, cacheWrite5m,
 // cacheWrite1h, output] (fold.mjs digest()). Uint32Array while every value fits, else Float64Array; a missing
 // value is NaN. Digests are immutable: packed and priced once per object.
-// On disk (digest-scan.mjs shards) rows are '<u32|f64>:<base64>' with `rowCount`. A session that changed cwd
-// also has `rowCwd`, each row's index into `cwds`; without it every row is in the first cwd.
+// A session that changed cwd also has `rowCwd`, each row's index into `cwds`; without it every row
+// is in the first cwd.
 
 import { fromBase64, toBase64 } from '../base64.mjs';
 

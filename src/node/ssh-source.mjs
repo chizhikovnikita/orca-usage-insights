@@ -1,5 +1,5 @@
 // Usage source for one SSH host. Runs the user's own `ssh` (key or agent auth only; BatchMode
-// never prompts), lists the host's transcripts, and pulls only new marker lines from files that
+// never prompts), lists the host's transcripts, and pulls only new filtered metadata from files that
 // changed. Per-file parser state is cached on disk, so later scans move a few KB.
 import { spawn as nodeSpawn } from 'node:child_process';
 import fsp from 'node:fs/promises';
@@ -18,6 +18,12 @@ const SAVE_EVERY_MS = 30_000;
 export function sshArgs(host) {
   return [
     '-o', 'BatchMode=yes',
+    // Для чтения статистики достаточно одного канала SSH. Ключ остаётся на клиенте.
+    '-o', 'StrictHostKeyChecking=yes',
+    '-o', 'ForwardAgent=no',
+    '-o', 'ForwardX11=no',
+    '-o', 'ClearAllForwardings=yes',
+    '-o', 'PermitLocalCommand=no',
     '-o', 'ConnectTimeout=8',
     '-o', 'ServerAliveInterval=15',
     '-o', 'ServerAliveCountMax=3',
@@ -40,7 +46,7 @@ export function createSshSource({
   fs = fsp,
   now = () => Date.now(),
   idleTimeoutMs = 60_000,
-  // Reading can go quiet while the remote greps a large file; give it longer before giving up.
+  // Reading can go quiet while the remote filters a large file; give it longer before giving up.
   readIdleTimeoutMs = 300_000,
   minIntervalMs = 120_000,
 } = {}) {
@@ -51,8 +57,6 @@ export function createSshSource({
   }
   const label = typeof name === 'string' && name.trim() ? name.trim() : host;
   const id = `ssh:${label}`;
-  // ssh's own messages can include the address; show the name instead.
-  const hide = (msg) => (label === host ? msg : String(msg).split(host).join(label));
   let files = new Map(); // path -> { key, offset, kind, ctx, state, parser }
   // This host's tables share a dictionary; `records` is their merge (the worker merges `sources`).
   const names = new NameDict();
@@ -130,7 +134,7 @@ export function createSshSource({
       const { sources, records, rows } = collect();
       status = {
         id, kind: 'ssh', label, state: 'error', files: files.size, records: rows,
-        lastScanAt: status.lastScanAt, ms: now() - started, message: hide(explain(error)),
+        lastScanAt: status.lastScanAt, ms: now() - started, message: label + ' — ' + explain(error),
       };
       // Keep showing what was pulled before; retry on the next scan instead of waiting out the interval.
       const result = { records, sources, status, changed: false };
@@ -348,8 +352,10 @@ export function explain(error) {
   if (/Permission denied/i.test(msg)) return 'SSH login was refused. Use a key or ssh-agent; passwords are not supported.';
   if (/Could not resolve hostname|Name or service not known/i.test(msg)) return 'Unknown host. Check the name, or add it to ~/.ssh/config.';
   if (/Host key verification failed/i.test(msg)) return 'Host key not trusted yet. Connect once with ssh in a terminal to accept it.';
-  if (/Connection (timed out|refused)|ETIMEDOUT|No route to host/i.test(msg)) return `Could not connect: ${msg}`;
-  return msg;
+  // stderr удалённой системы может содержать адреса, имена файлов и текст журналов.
+  if (msg === 'USAGE_REQUIRES_PYTHON3') return 'Install Python 3 on the SSH host to filter records locally.';
+  if (error?.code === 'ETIMEDOUT' || /Connection (timed out|refused)|ETIMEDOUT|No route to host/i.test(msg)) return 'SSH connection timed out or was refused.';
+  return 'SSH sync failed. Check the host and its configuration.';
 }
 
 // Keys are `size:mtime`, as the local scanner's canTail: only a file that grew, with an mtime no older,

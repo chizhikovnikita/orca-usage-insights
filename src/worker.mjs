@@ -12,7 +12,6 @@ import { createRecordStore } from './core/record-store.mjs';
 import { asTable, distinctNames } from './core/table.mjs';
 import { analyzeBreakdown } from './core/breakdown/analyze.mjs';
 import { buildExplainPrompt } from './core/breakdown/explain.mjs';
-import { providerLabel } from './core/provider-names.mjs';
 import { createDigestScanner } from './node/digest-scan.mjs';
 import { zstdAvailable } from './node/zstd.mjs';
 import { cacheDir, homeDir, pathFor } from './node/paths.mjs';
@@ -43,7 +42,7 @@ let queue = Promise.resolve();
 export default function activate(orca) {
   const home = homeDir();
   const dir = cacheDir({ home });
-  orca.log(`Usage Insights: Node ${process.version}, zstd ${zstdAvailable() ? 'available' : 'unavailable'}, cache ${dir}`);
+  orca.log(`Usage Insights: Node ${process.version}, zstd ${zstdAvailable() ? 'available' : 'unavailable'}`);
   return replaceWorker(orca, () => createScanner({ home, cacheFile: join(dir, CACHE_FILE), legacyCacheFile: LEGACY_CACHE_FILES.map((file) => join(dir, file)) }), {
     home,
     sshCacheDir: dir,
@@ -95,7 +94,7 @@ export function startWorker(orca, scanner, {
     fetch: globalThis.fetch,
     log: (message) => orca.log(`Usage Insights: ${message}`),
   }),
-  makeDigestScanner = () => createDigestScanner({ cacheDir: sshCacheDir ? join(sshCacheDir, 'digests-v1') : null, home, platform, sharedPool: scanner.pool?.() ?? null }),
+  makeDigestScanner = () => createDigestScanner({ home, platform, sharedPool: scanner.pool?.() ?? null }),
   breakdownWaitMs = BREAKDOWN_WAIT_MS,
 } = {}) {
   const paths = pathFor(platform);
@@ -116,9 +115,8 @@ export function startWorker(orca, scanner, {
   let lastExtra = { claude: [], codex: [], disabled: [] };
   let digestScanner = null;
   let digestJob = null;
-  let lastDigests = null;
   let digestWaiting = false;
-  const views = new Map(); // filter key -> latest BreakdownView, for Explain
+  const views = new Map(); // filter key -> anonymized explanations from the most recent Breakdown
   let gcTimer = null;
 
   // Handler scans are tracked so stop() can wait for them before it flushes the cache.
@@ -130,24 +128,24 @@ export function startWorker(orca, scanner, {
 
   orca.panels.handle('usage.report', (input) => track(async () => answer(parseReportInput(input, now()), { force: false })));
 
-  // Refresh rescans every source now. Each keeps its per-file cache, so only changed files are read.
+  // Refresh rescans local sources. A remote host has its own explicit sync action.
   orca.panels.handle('usage.refresh', (input) => track(async () => answer(parseReportInput(input, now()), { force: true })));
 
-  // Sync is not tracked: it may wait on the network, and stop() must not. Its own scan is tracked.
   orca.panels.handle('usage.breakdown', (input) => track(async () => breakdown(parseBreakdownInput(input, now()))));
   orca.panels.handle('usage.explain', (input) => track(async () => explain(parseExplainInput(input, now()))));
   orca.panels.handle('sources.toggle', (input) => track(async () => toggleSource(parseToggleInput(input))));
+  orca.panels.handle('sources.sync', (input) => track(async () => syncSsh(input)));
 
   // The digest scan runs only from here, never from the poll or the agent rescan.
-  async function breakdown(options, { waitMs = breakdownWaitMs } = {}) {
+  async function breakdown(options) {
     const [gathered, scope, catalog, prices] = await Promise.all([
-      gather({ force: false, detach: false }),
+      gather({ force: false }),
       scopeFor(options.scope),
       priceBook.catalog(),
       priceBook.status(),
     ]);
     const since = sinceFor(options);
-    const scan = await digestsWithin(waitMs, since, sessionsSince(gathered.records, since));
+    const scan = await digestsWithin(breakdownWaitMs, since, sessionsSince(gathered.localRecords, since));
     if (!scan) return { loading: digestScanner.progress() };
     const view = analyzeBreakdown({
       records: gathered.records,
@@ -166,18 +164,16 @@ export function startWorker(orca, scanner, {
     });
     const key = viewKey(options);
     views.delete(key);
-    views.set(key, view);
+    // Explain использует только показатели уже открытого отчета и сам журналы не сканирует.
+    views.set(key, new Map(view.findings.map((finding) => [finding.id, buildExplainPrompt(finding)])));
     if (views.size > VIEWS_KEPT) views.delete(views.keys().next().value);
     return scope.scopeError ? { ...view, scopeError: scope.scopeError } : view;
   }
 
-  async function explain(options) {
-    const catalog = await priceBook.catalog();
-    let view = views.get(viewKey(options));
-    if (!view || view.prices?.version !== catalog.version) view = await breakdown(options, { waitMs: 600_000 });
-    const finding = view?.findings?.find((f) => f.id === options.findingId);
-    if (!finding) throw invalidParams('unknown findingId');
-    return { ...buildExplainPrompt(finding, { harnessLabel: providerLabel(finding.harness, 'this agent'), platform }), estUsd: null };
+  function explain(options) {
+    const explanation = views.get(viewKey(options))?.get(options.findingId);
+    if (!explanation) throw invalidParams('finding unavailable; reopen Breakdown');
+    return explanation;
   }
 
   // The range's first local day less a day of margin for time zones and clock skew. 0 for 'all'.
@@ -217,10 +213,10 @@ export function startWorker(orca, scanner, {
       const job = digestScanner
         .scan({ extra: lastExtra, since, sessions })
         .then(
-          (result) => (lastDigests = result),
-          (error) => {
-            orca.log(`Usage Insights: breakdown scan failed: ${shortMessage(error)}`);
-            return lastDigests ?? { digests: [], files: [] };
+          (result) => result,
+          () => {
+            orca.log('Usage Insights: breakdown scan failed');
+            return { digests: [], files: [] };
           },
         )
         .finally(() => {
@@ -253,6 +249,7 @@ export function startWorker(orca, scanner, {
   }
 
   orca.panels.handle('prices.status', () => track(async () => priceBook.status()));
+  // Sync can wait on the network; only its local metrics scan is tracked for shutdown.
   orca.panels.handle('prices.sync', () => syncPrices());
   orca.panels.handle('prices.apply', (input) => track(async () => {
     const { diffId, keys } = parsePricesInput(input);
@@ -263,7 +260,7 @@ export function startWorker(orca, scanner, {
 
   // `impact` is the 30-day cost now and with the pre-ticked rows applied.
   async function syncPrices() {
-    const gathered = await track(() => gather({ force: false, detach: false }));
+    const gathered = await track(() => gather({ force: false }));
     const inUse = distinctNames(gathered.records, 'model');
     const result = await priceBook.sync(inUse);
     const preTicked = result.rows.filter((row) => row.ticked).map((row) => row.key);
@@ -281,10 +278,10 @@ export function startWorker(orca, scanner, {
     return result;
   }
 
-  // One panel request: settings and every source first, then the report for the request's options.
+  // A report uses the local scan and any already collected SSH metrics.
   async function answer(options, { force }) {
     const [gathered, scope, catalog] = await Promise.all([
-      gather({ force, detach: false }),
+      gather({ force }),
       scopeFor(options.scope),
       priceBook.catalog(),
     ]);
@@ -434,7 +431,7 @@ export function startWorker(orca, scanner, {
         // Readable prefix plus a hash, so 'a@b' and 'a_b' never share a cache file.
         const hash = createHash('sha256').update(host).digest('hex').slice(0, 10);
         const cacheFile = sshCacheDir ? join(sshCacheDir, `ssh-v3-${host.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 40)}-${hash}.json`) : undefined;
-        sources.set(key, { name, source: makeSshSource({ host, name, cacheFile }), records: [], files: [], run: null });
+        sources.set(key, { name, source: makeSshSource({ host, name, cacheFile }), records: [], files: [], run: null, requested: false });
       } catch (error) {
         warnOnce(`SSH host "${name}" was skipped: ${shortMessage(error)}`);
       }
@@ -452,14 +449,12 @@ export function startWorker(orca, scanner, {
 
   // Starts a scan of one SSH source, or joins the one already running. A run its caller stopped
   // waiting for is detached: if it finishes with new data, it posts usage.changed.
-  function startSsh(host, entry, { force, detached }) {
-    if (entry.run) {
-      if (detached) entry.run.detached = true;
-      return entry.run;
-    }
-    const run = { detached, finished: false, done: null };
+  function startSsh(host, entry) {
+    if (entry.run) return entry.run;
+    entry.requested = true;
+    const run = { detached: false, finished: false, done: null };
     run.done = Promise.resolve()
-      .then(() => entry.source.scan({ force }))
+      .then(() => entry.source.scan({ force: true }))
       .then(
         (result) => {
           // A reused result keeps its records array, so only a new array counts as new data.
@@ -484,27 +479,33 @@ export function startWorker(orca, scanner, {
     return run;
   }
 
-  // Reads the settings, syncs the folders and hosts, and scans every source. The local scan is
-  // awaited. SSH hosts get at most sshWaitMs; a host still running then is reported as loading. The
-  // status bar poll (detach) never waits for SSH.
-  async function gather({ force, detach, forceLocal = force }) {
+  async function syncSsh(input) {
+    if (typeof input?.id !== 'string' || !input.id.startsWith('ssh:')) throw invalidParams('id must identify a configured SSH host');
+    reconcile((await readConfig()).hosts);
+    const match = [...sources].find(([, entry]) => `ssh:${entry.name}` === input.id);
+    if (!match) throw invalidParams('unknown SSH host');
+    const run = startSsh(...match);
+    await waitUpTo([run.done], sshWaitMs);
+    if (!run.finished) run.detached = true;
+    return { loading: !run.finished };
+  }
+
+  // Фоновый опрос, отчеты и Breakdown используют готовые SSH-метрики. Сеть открывает только sources.sync.
+  async function gather({ force }) {
     const config = await readConfig();
     lastExtra = { claude: config.claude, codex: config.codex, disabled: config.disabled };
     scanner.setExtraRoots(lastExtra);
     reconcile(config.hosts);
     const hosts = [...sources];
-    const runs = hosts.map(([host, entry]) => startSsh(host, entry, { force, detached: detach }));
-    const sshWait = detach ? Promise.resolve() : waitUpTo(runs.map((run) => run.done), sshWaitMs);
-    let local;
-    try {
-      local = await scanLocal(forceLocal);
-      await sshWait;
-    } finally {
-      for (const run of runs) if (!run.finished) run.detached = true;
-    }
+    const local = await scanLocal(force);
+    const remoteStatuses = hosts.map(([, entry]) => {
+      const status = entry.source.status();
+      return { ...status, state: entry.run ? 'loading' : entry.requested ? status.state : 'idle' };
+    });
     return {
       records: mergedRecords(local, hosts),
-      statuses: [...local.statuses, ...hosts.map(([, entry]) => entry.source.status())],
+      localRecords: local.records,
+      statuses: [...local.statuses, ...remoteStatuses],
       localChanged: local.changed,
     };
   }
@@ -579,7 +580,7 @@ export function startWorker(orca, scanner, {
 
   async function poll({ forceLocal = false } = {}) {
     try {
-      const gathered = await gather({ force: false, detach: true, forceLocal });
+      const gathered = await gather({ force: forceLocal });
       // A new local day moves Today and every range, so the panel redraws even with no new usage.
       const at = now();
       const day = localDayKey(at);

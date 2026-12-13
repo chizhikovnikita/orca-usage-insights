@@ -46,52 +46,44 @@ export const LIST_SCRIPT = [
   '',
 ].join('\n');
 
-// awk only rewrites long Claude lines (cuts message content, the same rule as records.mjs
-// parseClaudeLine); grep has already kept just the marker lines, so awk sees ~15% of the bytes.
-const AWK = String.raw`
-function lastidx(s, t,   i, j, k) { k = 0; i = 0; while ((j = index(substr(s, i + 1), t)) > 0) { i += j; k = i } return k }
-function slim(l,   c, u, s) {
-  if (length(l) < 1024) return l
-  c = index(l, "\"content\":[")
-  u = lastidx(l, "\"usage\":{")
-  if (c == 0 || u == 0) return l
-  s = lastidx(substr(l, 1, u - 1), "\"stop_reason\":")
-  if (s <= c) return l
-  return substr(l, 1, c - 1) "\"content\":[]," substr(l, s)
-}
-{ print slim($0) }
-`;
-
-// Preferred reader when the host has python3 (almost every Linux server, and macOS with the
-// developer tools): it parses each kept line on the host and sends back only the fields the
-// local parsers read, about a tenth of the bytes, which matters on slow links.
+// Если на хосте нет Python, прерываем чтение. grep и awk не гарантируют удаления
+// текста сообщений из коротких или нестандартно отформатированных JSON-строк.
 const PY = String.raw`
 import json, os, sys
 RS = '\x1e'
 w = sys.stdout.buffer.write
-KEEP = ('input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens', 'cache_creation')
+KEEP = ('input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens',
+        'cached_input_tokens', 'reasoning_output_tokens', 'total_tokens', 'cache_write_input_tokens')
 def usage(u):
-    r = {k: u[k] for k in KEEP if k in u}
-    c = r.get('cache_creation')
-    if isinstance(c, dict):
-        r['cache_creation'] = {k: v for k, v in c.items() if isinstance(v, (int, float))}
+    r = {k: u[k] for k in KEEP if type(u.get(k)) is int and u[k] >= 0}
+    c = u.get('cache_creation')
+    if isinstance(c, dict) and type(c.get('ephemeral_1h_input_tokens')) is int:
+        r['cache_creation'] = {'ephemeral_1h_input_tokens': c['ephemeral_1h_input_tokens']}
     return r
+def text(o, key):
+    value = o.get(key)
+    return value if isinstance(value, str) and len(value) <= (4096 if key == 'cwd' else 512) else None
+def info(p):
+    data = p.get('info')
+    if not isinstance(data, dict):
+        return None
+    return {key: usage(data[key]) for key in ('last_token_usage', 'total_token_usage') if isinstance(data.get(key), dict)}
 def claude(o):
     m = o.get('message')
     if o.get('type') != 'assistant' or not isinstance(m, dict) or not isinstance(m.get('usage'), dict):
         return None
     u = m['usage']
-    return {'type': 'assistant', 'timestamp': o.get('timestamp'), 'requestId': o.get('requestId'), 'cwd': o.get('cwd'),
-            'sessionId': o.get('sessionId'), 'message': {'model': m.get('model'), 'id': m.get('id'), 'usage': usage(u)}}
+    return {'type': 'assistant', 'timestamp': text(o, 'timestamp'), 'requestId': text(o, 'requestId'), 'cwd': text(o, 'cwd'),
+            'sessionId': text(o, 'sessionId'), 'message': {'model': text(m, 'model'), 'id': text(m, 'id'), 'usage': usage(u)}}
 def codex(o):
     t = o.get('type')
     p = o.get('payload') if isinstance(o.get('payload'), dict) else {}
     if t == 'turn_context':
-        return {'type': t, 'timestamp': o.get('timestamp'), 'payload': {'model': p.get('model'), 'turn_id': p.get('turn_id')}}
+        return {'type': t, 'timestamp': text(o, 'timestamp'), 'payload': {'model': text(p, 'model'), 'turn_id': text(p, 'turn_id')}}
     if t == 'session_meta':
-        return {'type': t, 'timestamp': o.get('timestamp'), 'payload': {'id': p.get('id'), 'cwd': p.get('cwd')}}
+        return {'type': t, 'timestamp': text(o, 'timestamp'), 'payload': {'id': text(p, 'id'), 'cwd': text(p, 'cwd')}}
     if t == 'event_msg' and p.get('type') == 'token_count':
-        return {'type': t, 'id': o.get('id'), 'timestamp': o.get('timestamp'), 'payload': {'id': p.get('id'), 'type': 'token_count', 'info': p.get('info')}}
+        return {'type': t, 'id': text(o, 'id'), 'timestamp': text(o, 'timestamp'), 'payload': {'id': text(p, 'id'), 'type': 'token_count', 'info': info(p)}}
     return None
 for job in sys.stdin.read().split('\n'):
     if not job:
@@ -140,31 +132,7 @@ function shq(s) {
 // Reads [offset, size) of each file. Per file prints `RS B <tab> path`, the kept lines, then
 // `RS N <tab> bytes` (bytes of complete lines consumed), and `RS E` at the very end.
 export function readScript(jobs) {
-  const lines = [
-    'LC_ALL=C; export LC_ALL',
-    `AWKP=${shq(AWK)}`,
-    'one() {',
-    '  p=$1; off=$2; sz=$3; n=$((sz - off))',
-    "  printf '\\036B\\t%s\\n' \"$p\"",
-    // Unreadable, vanished or shrunk since the listing: -1 tells the caller to read it whole next time.
-    "  if [ ! -r \"$p\" ]; then printf '\\036N\\t-1\\n'; return; fi",
-    "  cur=$(wc -c < \"$p\" 2>/dev/null | tr -d ' ') || cur=0",
-    "  if [ -z \"$cur\" ] || [ \"$cur\" -lt \"$sz\" ]; then printf '\\036N\\t-1\\n'; return; fi",
-    "  if [ \"$n\" -le 0 ]; then printf '\\036N\\t0\\n'; return; fi",
-    "  if [ \"$off\" -gt 0 ] && [ \"$(tail -c +\"$off\" \"$p\" 2>/dev/null | head -c 1 | od -An -tx1 | tr -d ' \\n')\" != 0a ]; then printf '\\036N\\t-1\\n'; return; fi",
-    // Only bytes up to the last LF in [off, sz) are consumed; a half-written last line waits.
-    "  last=$(tail -c +\"$sz\" \"$p\" 2>/dev/null | head -c 1 | od -An -tx1 | tr -d ' \\n')",
-    '  if [ "$last" != "0a" ]; then',
-    '    plen=$(tail -c +"$((off + 1))" "$p" 2>/dev/null | head -c "$n" | tail -n 1 | wc -c)',
-    '    n=$((n - plen))',
-    '  fi',
-    "  if [ \"$n\" -gt 0 ]; then",
-    "    if [ \"$4\" = codex ]; then pick() { grep -F -e token_count -e turn_context -e session_meta; }; else pick() { grep -F -e '\"usage\"'; }; fi",
-    "    tail -c +\"$((off + 1))\" \"$p\" 2>/dev/null | head -c \"$n\" | pick | awk \"$AWKP\"",
-    '  fi',
-    "  printf '\\036N\\t%d\\n' \"$n\"",
-    '}',
-  ];
+  const lines = ['LC_ALL=C; export LC_ALL'];
   const calls = jobs.map((job) => {
     const off = Math.max(0, Math.floor(job.offset) || 0);
     const size = Math.max(0, Math.floor(job.size) || 0);
@@ -174,11 +142,12 @@ export function readScript(jobs) {
   const safe = calls.filter((c) => !c.path.includes('\n'));
   lines.push(`PYP=${shq(PY)}`);
   lines.push('if command -v python3 >/dev/null 2>&1; then');
-  lines.push("python3 -c \"$PYP\" <<'__USAGE_JOBS__'");
+  lines.push("python3 -I -S -c \"$PYP\" <<'__USAGE_JOBS__'");
   for (const c of safe) lines.push(`${c.kind}\t${c.off}\t${c.size}\t${c.path}`);
   lines.push('__USAGE_JOBS__');
+  lines.push('status=$?; [ "$status" -eq 0 ] || exit "$status"');
   lines.push('else');
-  for (const c of safe) lines.push(`one ${shq(c.path)} ${c.off} ${c.size} ${c.kind}`);
+  lines.push('echo USAGE_REQUIRES_PYTHON3 >&2; exit 69');
   lines.push('fi');
   lines.push("printf '\\036E\\n'");
   return `${lines.join('\n')}\n`;

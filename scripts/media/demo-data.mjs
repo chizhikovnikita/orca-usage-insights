@@ -126,31 +126,24 @@ export function demoBreakdown(report, now = new Date(2026, 10, 3, 17, 40)) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   }
   const daily = (values) => values.map((v, i) => [day(values.length - 1 - i), v])
-  const transcript = (project, id) => `/Users/sam/.claude/projects/-Users-sam-code-${project}/${id}.jsonl`
   const findings = [
     {
       id: 'large-results:demo1', kind: 'large-results', harness: 'claude', usd: 41.37, est: false,
-      where: { project: `${home}/billing-api`, label: '$ npm test -- --verbose', key: 'command:npm test -- --verbose' },
+      where: { project: `${home}/billing-api`, label: '$ npm test', key: 'command:npm test' },
       facts: { tokens: 3_480_000, sessions: 11 }, lastSeen: day(0),
       daily: daily([1.2, 2.8, 0, 3.4, 4.1, 2.2, 5.6, 3.9, 0, 4.8, 6.1, 7.27]),
-      evidence: [
-        { file: transcript('billing-api', '7f3c2a91-5d0e-4b8a-9c61-2e4f8a1b6d03'), offset: 482113, bytes: 2000, compressed: false },
-        { file: transcript('billing-api', 'c41e9b07-8a2d-4f15-b3e6-90d7c5a2f184'), offset: 129840, bytes: 2000, compressed: false },
-      ],
     },
     {
       id: 'repeat-reads:demo2', kind: 'repeat-reads', harness: 'claude', usd: 17.82, est: true,
       where: { project: `${home}/atlas-web`, label: 'src/server/routes.ts', key: 'file:src/server/routes.ts' },
       facts: { tokens: 1_210_000, sessions: 6 }, lastSeen: day(1),
       daily: daily([0.9, 1.6, 2.3, 0, 1.1, 3.4, 2.8, 1.9, 2.4, 1.42]),
-      evidence: [{ file: transcript('atlas-web', '2b8d6f40-1c97-4e3a-a5d2-7f60b9e8c315'), offset: 77310, bytes: 1800, compressed: false }],
     },
     {
       id: 'cache-expired:demo3', kind: 'cache-expired', harness: 'codex', usd: 9.64, est: false,
       where: { project: `${home}/mobile-app`, label: 'mobile-app', key: `${home}/mobile-app` },
       facts: { tokens: 2_050_000, sessions: 8 }, lastSeen: day(0),
       daily: daily([0.4, 0.8, 1.3, 0.6, 0, 1.9, 1.1, 2.3, 1.24]),
-      evidence: [],
     },
   ]
   const base = {

@@ -1,29 +1,19 @@
-// One token digest per transcript for Breakdown, a shard per file under digests-v1/. Runs only when Breakdown asks.
-// A shard is <sha1 of path>.json: { v: 3, path, key, offset, compressed, kind, sessionId, ctx, digest }, rows
-// packed (digest-rows.mjs). A plain file's adapter and fold state is in <sha1>.state.json { v: 3, path, key,
-// state }, used only when its key matches the shard's. v2 shards (one file, rows as arrays) convert on first use.
-import { createHash } from 'node:crypto';
+// Детализация создается по запросу и живет только в памяти текущего процесса.
 import fsp from 'node:fs/promises';
 import os from 'node:os';
-import { join } from 'node:path';
-import { decodeDigest, encodeDigest, packDigest } from '../core/breakdown/digest-rows.mjs';
+import { packDigest } from '../core/breakdown/digest-rows.mjs';
 import { createDigestConsumer } from './digest-consumer.mjs';
 import { createParsePool } from './parse-pool.mjs';
 import { rootSpecs } from './paths.mjs';
 import { listTranscripts, readTranscript } from './transcript-files.mjs';
 
-// 4: requests over 512k prompt tokens got their own price band. Older shards hold the band each request
-// was priced in, so they are read again from the transcript rather than converted.
-const SHARD_VERSION = 4;
 const CONCURRENCY = 8;
 
-// cacheDir: the digests folder, or null to keep everything in memory (tests, previews).
 // Consumers adopt their state: each is dropped once read, and no other code reads a state it starts from.
 const ADOPT = { adopt: true };
 
 export function createDigestScanner({
   fs = fsp,
-  cacheDir = null,
   platform = process.platform,
   env = process.env,
   home = os.homedir(),
@@ -34,7 +24,6 @@ export function createDigestScanner({
   // Returned again by a scan that finds the same digests and states, so the Breakdown analysis is reused.
   let last = null;
   const targets = new Map(); // key -> [target, ...] (one per label and kind)
-  const loaded = new Set();
   const oversized = new Map(); // path -> key of a compressed file that decompressed past the cap
   let pool = sharedPool;
   let run = null;
@@ -61,6 +50,10 @@ export function createDigestScanner({
     await run?.done.catch(() => {});
     if (pool !== sharedPool) await pool?.close();
     pool = sharedPool;
+    files.clear();
+    targets.clear();
+    oversized.clear();
+    last = null;
   }
 
   async function runScan(extra, since, sessions) {
@@ -94,7 +87,7 @@ export function createDigestScanner({
         continue;
       }
       files.delete(path);
-      await removeShard(path);
+      oversized.delete(path);
     }
     const digests = [];
     const status = [];
@@ -117,17 +110,12 @@ export function createDigestScanner({
     const file = { ...listed, ctx: { ...listed.ctx, home } };
     const st = await fs.stat(file.path).catch(() => null);
     if (since > 0 && st?.isFile() && st.mtimeMs < since) return 'old';
-    let entry = files.get(file.path);
-    if (!entry && !loaded.has(file.path)) {
-      loaded.add(file.path);
-      entry = await loadShard(file);
-      if (entry) files.set(file.path, entry);
-    }
+    const entry = files.get(file.path);
     // A digest made by the other provider's adapter (a folder reassigned) is never reused.
     const prior = entry && entry.key !== null && entry.kind === file.kind ? { key: entry.key, offset: entry.offset, consumer: null } : null;
     if (prior && st?.isFile() && `${st.mtimeMs}:${st.size}` === prior.key) return 'ok';
     if (prior && !file.compressed) {
-      const state = entry.state ?? (await loadState(file.path, entry.key));
+      const state = entry.state;
       try {
         if (state) prior.consumer = createDigestConsumer(file, state, ADOPT);
       } catch {
@@ -147,14 +135,11 @@ export function createDigestScanner({
       oversizedKey: oversized.get(file.path) ?? null,
     });
     if (result.status === 'skipped' && result.reason === 'too-large' && result.key) {
-      // Its shard records the skip, so a restart doesn't decompress it up to the cap again.
-      if (oversized.get(file.path) !== result.key) await saveSkip(file, result.key);
       oversized.set(file.path, result.key);
     } else oversized.delete(file.path);
     if (result.status === 'unchanged') return 'ok';
     if (result.status === 'gone') {
       files.delete(file.path);
-      await removeShard(file.path);
       return 'error';
     }
     if (result.status === 'skipped') {
@@ -166,18 +151,16 @@ export function createDigestScanner({
       return 'error';
     }
     const consumer = result.consumer ?? createDigestConsumer(file, result.state, ADOPT);
-    const state = consumer.state();
-    const digest = consumer.digest();
     const next = {
       key: result.key,
       offset: result.offset,
       compressed: file.compressed,
       kind: file.kind,
       sessionId: file.ctx.sessionId,
-      digest: compact(packDigest(digest)), // packed in memory; plain in the shard
+      digest: compact(packDigest(consumer.digest())),
+      state: file.compressed ? null : consumer.state(),
     };
     files.set(file.path, next);
-    await saveShard(file.path, { key: next.key, offset: next.offset, compressed: next.compressed, kind: next.kind, sessionId: next.sessionId, ctx: file.ctx }, digest, file.compressed ? null : state);
     return 'ok';
   }
 
@@ -196,95 +179,6 @@ export function createDigestScanner({
     return digest;
   }
 
-  function shardPath(path) {
-    return join(cacheDir, `${createHash('sha1').update(path).digest('hex')}.json`);
-  }
-
-  function statePath(path) {
-    return join(cacheDir, `${createHash('sha1').update(path).digest('hex')}.state.json`);
-  }
-
-  async function loadShard(file) {
-    if (!cacheDir) return null;
-    let raw;
-    try {
-      raw = JSON.parse(await fs.readFile(shardPath(file.path), 'utf8'));
-    } catch {
-      return null;
-    }
-    if (raw?.path !== file.path || raw.kind !== file.kind) return null;
-    if (raw.v === SHARD_VERSION && typeof raw.tooLarge === 'string') {
-      oversized.set(file.path, raw.tooLarge);
-      return null;
-    }
-    if (!raw.digest) return null;
-    const meta = { key: raw.key, offset: raw.offset, compressed: raw.compressed, kind: raw.kind, sessionId: raw.sessionId };
-    if (raw.v !== SHARD_VERSION) return null;
-    try {
-      return { ...meta, digest: compact(decodeDigest(raw.digest)) };
-    } catch {
-      return null;
-    }
-  }
-
-  async function loadState(path, key) {
-    if (!cacheDir) return null;
-    try {
-      const raw = JSON.parse(await fs.readFile(statePath(path), 'utf8'));
-      return raw?.v === SHARD_VERSION && raw.path === path && raw.key === key ? raw.state : null;
-    } catch {
-      return null;
-    }
-  }
-
-  async function saveShard(path, meta, digest, state) {
-    const entry = files.get(path);
-    if (!cacheDir) {
-      if (entry) entry.state = state;
-      return;
-    }
-    try {
-      await writeShard(path, meta, digest, state);
-      if (entry) delete entry.state;
-    } catch {
-      // The shard on disk is now older than memory, so the next tail read uses this state.
-      if (entry) entry.state = state;
-    }
-  }
-
-  async function saveSkip(file, key) {
-    if (!cacheDir) return;
-    try {
-      await fs.mkdir(cacheDir, { recursive: true });
-      await fs.unlink(statePath(file.path)).catch(() => {});
-      await writeJson(shardPath(file.path), { v: SHARD_VERSION, path: file.path, kind: file.kind, tooLarge: key });
-    } catch {}
-  }
-
-  // State first: a crash between the two writes leaves a state whose key the shard doesn't have.
-  async function writeShard(path, meta, digest, state) {
-    await fs.mkdir(cacheDir, { recursive: true });
-    if (state) await writeJson(statePath(path), { v: SHARD_VERSION, path, key: meta.key, state });
-    else await fs.unlink(statePath(path)).catch(() => {});
-    await writeJson(shardPath(path), { v: SHARD_VERSION, path, ...meta, digest: encodeDigest(digest) });
-  }
-
-  async function writeJson(target, data) {
-    const tmp = `${target}.${process.pid}.tmp`;
-    try {
-      await fs.writeFile(tmp, JSON.stringify(data));
-      await fs.rename(tmp, target);
-    } catch (error) {
-      await fs.unlink(tmp).catch(() => {});
-      throw error;
-    }
-  }
-
-  async function removeShard(path) {
-    if (!cacheDir) return;
-    await fs.unlink(shardPath(path)).catch(() => {});
-    await fs.unlink(statePath(path)).catch(() => {});
-  }
 
 }
 

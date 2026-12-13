@@ -229,20 +229,7 @@ test('no transcript text reaches the state or the digest', () => {
   assert.ok(!JSON.stringify(fold.digest()).includes(secret));
 });
 
-test('big keeps the 10 largest arrivals', () => {
-  const events = [req(0, usage(0, 0, 100, 0))];
-  for (let i = 0; i < 15; i++) {
-    events.push(arrival(file(`f${i}`), 100, { offset: i }));
-    events.push(req(i + 1, usage(0, 100 + i * 1000 + (i ? 0 : 0), 1000, 0)));
-  }
-  const d = createFold({ harness: 'claude', host: 'local' });
-  for (const e of events) d.add(e);
-  const big = d.digest().big;
-  assert.equal(big.length, 10);
-  assert.ok(big.every((b, i) => i === 0 || big[i - 1][3] >= b[3]));
-});
-
-test('a digest lists only the targets its rows and big arrivals use', () => {
+test('a digest lists only the targets its rows use', () => {
   const events = [];
   for (let i = 0; i < 400; i++) {
     events.push(req(i, usage(10, 1000 + i, 50, 5)));
@@ -253,9 +240,7 @@ test('a digest lists only the targets its rows and big arrivals use', () => {
   const d = fold.digest();
   assert.equal(fold.state().targets.length > d.targets.length, true, 'the state keeps every target');
   const used = new Set(d.rows.map((row) => row[4]));
-  for (const b of d.big) used.add(b[2]);
   assert.equal(used.size, d.targets.length, 'every listed target is used');
-  for (const b of d.big) assert.ok(d.targets[b[2]][0].startsWith('/w/f'), 'big arrivals point at their file');
 });
 
 test('pending arrivals stay bounded between requests, and the next request still adds up', () => {

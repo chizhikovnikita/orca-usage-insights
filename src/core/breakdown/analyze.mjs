@@ -12,7 +12,6 @@ import { BUCKETS, SLOT_MS } from './fold.mjs';
 const DAY_MS = 86_400_000;
 const LEVEL_MAX = 25;
 const FINDINGS_MAX = 10;
-const EVIDENCE_MAX = 5;
 const VIEW_MAX_CHARS = 900_000;
 const DAILY_KEPT = 90;
 const REASONS = ['ssh', 'opencode', 'zstd', 'too-large', 'parse', 'unmatched', 'unpriced'];
@@ -257,9 +256,9 @@ function analyze({ table: records, digests, files, catalog, range, startDate, en
     }
     const day = (pGroup[p] % SESSION) - DAY_OFFSET;
     const bucketIndex = rows[at + 3];
-    if (bucketIndex === B.tools) feed(slot.large ?? (slot.large = finding(findingAcc, 'large-results', d, digests[index], target, rows[at + 4], memo)), rows, at, usd, est, day);
-    if (rows[at + 6] === 1 && target[2] === 'file' && d.harness === 'claude') feed(slot.repeat ?? (slot.repeat = finding(findingAcc, 'repeat-reads', d, digests[index], target, rows[at + 4], memo)), rows, at, usd, est, day);
-    if (bucketIndex === B.rebuilds && target[0] === 'rebuild:idle') feed(slot.idle ?? (slot.idle = finding(findingAcc, 'cache-expired', d, digests[index], target, rows[at + 4], memo)), rows, at, usd, est, day);
+    if (bucketIndex === B.tools) feed(slot.large ?? (slot.large = finding(findingAcc, 'large-results', d, digests[index], target, memo)), rows, at, usd, est, day);
+    if (rows[at + 6] === 1 && target[2] === 'file' && d.harness === 'claude') feed(slot.repeat ?? (slot.repeat = finding(findingAcc, 'repeat-reads', d, digests[index], target, memo)), rows, at, usd, est, day);
+    if (bucketIndex === B.rebuilds && target[0] === 'rebuild:idle') feed(slot.idle ?? (slot.idle = finding(findingAcc, 'cache-expired', d, digests[index], target, memo)), rows, at, usd, est, day);
   }
 
   const share = (usd) => (analysedUsd > 0 ? usd / analysedUsd : 0);
@@ -430,25 +429,17 @@ function lastSegment(path) {
   return parts[parts.length - 1] ?? String(path);
 }
 
-function finding(acc, findingKind, d, item, target, t, memo) {
+function finding(acc, findingKind, d, item, target, memo) {
   const [key, label] = target;
   const project = d.cwd || '(unknown)';
   const where = findingKind === 'cache-expired' ? { label: labelOf(project, memo), key: project } : { label, key };
   const id = findingId(findingKind, d.harness, project, where.key, memo);
   let f = acc.get(id);
   if (!f) {
-    f = { id, kind: findingKind, harness: d.harness, usd: 0, estUsd: 0, where: { project, ...where }, tokens: 0, sessions: new Set(), daily: new Map(), evidence: new Map() };
+    f = { id, kind: findingKind, harness: d.harness, usd: 0, estUsd: 0, where: { project, ...where }, tokens: 0, sessions: new Set(), daily: new Map() };
     acc.set(id, f);
   }
-  const file = item.path;
-  f.sessions.add(file ?? d.sessionId);
-  if (findingKind !== 'cache-expired' && file) {
-    for (const big of d.big ?? []) {
-      if (big[2] !== t) continue;
-      const ek = `${file}:${big[0]}`;
-      if (!f.evidence.has(ek)) f.evidence.set(ek, { file, offset: big[0], bytes: big[1], compressed: Boolean(item.compressed), tokens: big[3] });
-    }
-  }
+  f.sessions.add(item.path ?? d.sessionId);
   return f;
 }
 
@@ -491,10 +482,6 @@ function buildFindings(acc, threshold) {
         facts: { tokens: f.tokens, sessions: f.sessions.size },
         lastSeen: days.length > 0 ? dayKey(days[days.length - 1][0]) : null,
         daily: days.map(([day, usd]) => [dayKey(day), usd]),
-        evidence: [...f.evidence.values()]
-          .sort((a, b) => b.tokens - a.tokens)
-          .slice(0, EVIDENCE_MAX)
-          .map(({ file, offset, bytes, compressed }) => ({ file, offset, bytes, compressed })),
       });
     }
   }

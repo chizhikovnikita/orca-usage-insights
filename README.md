@@ -1,3 +1,5 @@
+> **Fork** [chizhikovnikita/orca-usage-insights](https://github.com/chizhikovnikita/orca-usage-insights), derived from [Etherll/orca-usage-insights](https://github.com/Etherll/orca-usage-insights). For a reviewed revision, follow the [installation and verification guide](docs/security/SECURE_INSTALLATION.md). Replace `<reviewed-40-hex-commit>` with the full approved SHA once published.
+
 <h1 align="center">
   <img src="images/icon.png" alt="" height="72"><br>
   Usage Insights
@@ -13,7 +15,7 @@
   <a href="#more-machines-and-folders">More machines</a> •
   <a href="#speed">Speed</a> •
   <a href="#privacy">Privacy</a> •
-  <a href="https://www.onorca.dev/plugins/Etherll/orca-usage-insights">Plugin page</a>
+  <a href="https://github.com/chizhikovnikita/orca-usage-insights">Fork on GitHub</a>
 </p>
 
 <p align="center">
@@ -22,7 +24,7 @@
 
 ## Install
 
-Install it from the [plugin page](https://www.onorca.dev/plugins/Etherll/orca-usage-insights), or in Orca go to **Settings → Plugins → Add plugin → From a Git URL** and paste `https://github.com/Etherll/orca-usage-insights`. Orca asks you to approve it first, because it reads files on your machine (more on that [below](#privacy)).
+In Orca, go to **Settings → Plugins → Add plugin → From a Git URL** and paste `https://github.com/chizhikovnikita/orca-usage-insights.git#<reviewed-40-hex-commit>`. Orca asks you to approve it first, because it reads files on your machine (more on that [below](#privacy)).
 
 Then open it from the bar chart icon in the right sidebar. The status bar shows today's tokens too; hover it for the cost and cache hit rate, or click it to show or hide the sidebar.
 
@@ -73,13 +75,10 @@ Switch the panel to **Breakdown** to see what the money went on. It splits the s
   </tr>
 </table>
 
-Each pattern has an **Explain** button. It gives you a prompt to paste into Claude Code or Codex. The prompt holds the numbers and a few `node` commands that print short excerpts of the transcripts involved, so your agent can work out the cause and suggest a fix. Reading those excerpts costs your agent a few thousand tokens (the panel shows an estimate), and they go to its model provider like any other file it reads.
+Each pattern has an **Explain** button. It offers an anonymized prompt with a fixed pattern category, token and session counts, and estimated cost. Copy it into an agent for general advice. The prompt uses the Breakdown you already opened.
 
-<p align="center">
-  <img src="images/screenshot-explain.png" alt="The Explain dialog with a prompt for one pattern, ready to copy" width="720">
-</p>
 
-`≈` marks a split that is estimated (several tool results in one turn are split by size). Spend that can't be split, such as usage on SSH hosts or in OpenCode, is listed under **Not analysed** with the reason. Breakdown follows the range, custom dates included, but not the model or cache-token filters. The first Breakdown reads the transcripts changed within the range, which takes a few seconds on a big history; after that only new lines are read.
+`≈` marks a split that is estimated (several tool results in one turn are split by size). Spend that can't be split, such as usage on SSH hosts or in OpenCode, is listed under **Not analysed** with the reason. Breakdown follows the range, custom dates included, but not the model or cache-token filters. Opening Breakdown starts a local scan of transcripts in the range. Later scans in the same worker session can reuse in-memory details and read only new lines.
 
 ## Prices
 
@@ -136,7 +135,7 @@ devbox
 aws = ec2-1-2-3-4.compute.amazonaws.com
 ```
 
-It uses your own `ssh` with your keys or ssh-agent, and never asks for a password. The other machine needs to be Linux or macOS. The first pull takes a little while on a big history, then only new lines come over. Each source shows its status in the strip under the filters, with the reason if something fails.
+Select a configured host in the source strip to sync that host over SSH. Every sync starts from this action. The connection uses your own `ssh` with keys or ssh-agent authentication, and the other machine needs to be Linux or macOS with Python 3. The remote reader filters each record before transfer. Without Python, SSH sync stops to avoid sending unfiltered transcripts. The first pull can take a while on a big history, then only metadata from new lines comes over. Each source shows its status with the reason if something fails.
 
 Using an Orca server? Install the plugin there too, or add the server as an SSH host to see it here.
 
@@ -148,25 +147,22 @@ Measured on a history of about 5,100 transcripts and 418,000 turns:
 
 * **Opening the panel** takes about 0.3 s, from the cache. The very first open, with no cache, reads everything once in about 2 s.
 * **After an agent turn**, only the new lines are read, and only the changed transcript is merged again (a few milliseconds). For OpenCode, only changed messages are queried (about 15 ms on a 50,000-turn database), and a restart doesn't open an unchanged database.
-* **Breakdown** reads every transcript the first time (a few seconds). After that it opens in about 0.2 s; switching back to a view or clicking into a project takes about 30 ms, and a view after new activity is rebuilt in about 0.1 s.
+* **Breakdown** rebuilds its local detail when first opened after a worker restart. It reuses in-memory data when you open it again in the same worker session.
 * **Memory**: the records take about 110 MB, and Breakdown about 50 MB more once opened. The first full read uses up to about 1 GB for a few seconds while it reads in parallel.
 
-The first open after updating from 1.1.0 reads everything once, like a first install, because the cache now keeps more per turn (such as 1-hour cache writes). The first Breakdown after updating to the OpenCode release reads its transcripts once more, because prompts over 512k tokens now have their own price band.
+The first open after updating from 1.1.0 reads everything once, like a first install, because the usage cache keeps more per turn (such as 1-hour cache writes).
 
 ## Privacy
 
-Your transcripts stay on your machines. The plugin makes no network requests of its own, with two exceptions you start yourself: the SSH connections you add, and **Sync prices**, which downloads the public price lists from `raw.githubusercontent.com` (LiteLLM) and `models.dev` when you click it. Nothing about your usage is sent with those requests.
+Usage reports and Breakdown run locally. Selecting an SSH host starts a connection to that host and retrieves usage records. Clicking **Sync prices** downloads public price lists from `raw.githubusercontent.com` (LiteLLM) and `models.dev`. Model names and usage totals are compared locally after the lists arrive.
 
 **What it reads:** your Claude Code and Codex transcripts, including Codex's compressed `.jsonl.zst` files, and your local OpenCode SQLite database. Breakdown does not read OpenCode yet, so its spend shows under **Not analysed**.
 
-**What it keeps** in its cache folder, so later opens are fast:
+**What it keeps** in the usage cache is the token counts and the metadata needed to group usage and update it efficiently, including times, model names, project folders, session identifiers and scan cursors.
 
-* token counts, times, model names and project folders (for OpenCode, in a file of its own);
-* for Breakdown, a small file per transcript (plus one with where to read on from, for transcripts that can grow) with token counts per bucket, file paths (relative to the project or under `~`; any other absolute path keeps at most its first five folders, such as `/usr/lib/node_modules/typescript/lib`, with a user name under `home` or `Users` replaced by `*`), and command families. A command family is the program and, for a few tools like `git` or `npm`, the subcommand (`$ git status`). Arguments are dropped.
+Breakdown keeps its bucket totals, file labels and command families in memory while the worker is running. It creates no disk cache. Older versions could leave a `digests-v1` folder in the plugin cache; you can remove it with the older plugin stopped. Explain copies only the aggregate metrics and fixed guidance into the prompt.
 
-It never stores message text, tool output, command arguments or file contents. The Explain prompt only contains numbers, paths and read commands; it is shown for you to copy, and nothing is sent anywhere until you paste it into an agent.
-
-It needs Orca's "full access" because a panel can't read files on its own. The worker does the reading and sends the panel only the finished numbers. It also asks to read your workspace list (for the worktrees filter), its own settings, and when agents finish (to refresh right after a turn).
+The worker needs Orca's "full access" to read local data. It sends usage metrics and the labels used in the active panel, including file labels and command families when Breakdown is open. It also reads your workspace list for the worktrees filter and its own settings, and listens for agent completion to refresh local usage.
 
 ## Development
 

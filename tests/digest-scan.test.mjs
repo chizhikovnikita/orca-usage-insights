@@ -19,8 +19,6 @@ async function home() {
   return dir;
 }
 
-const shards = async (dir) => (await fsp.readdir(dir)).filter((f) => !f.endsWith('.state.json')).sort();
-
 const rowsTotal = (d) => {
   assert.ok(ArrayBuffer.isView(d.rows), 'digest rows are packed');
   let total = 0;
@@ -36,9 +34,8 @@ for (const threads of [0, 2]) {
     const claudeFile = path.join(dir, '.claude', 'projects', 'proj', 'sess-1.jsonl');
     await fsp.writeFile(claudeFile, claudeText);
     await fsp.writeFile(path.join(dir, '.codex', 'sessions', '2026', '11', '03', 'rollout-x.jsonl.zst'), zlib.zstdCompressSync(codexText));
-    const cacheDir = path.join(dir, 'cache', 'digests-v1');
     const env = { HOME: dir };
-    const scanner = createDigestScanner({ cacheDir, home: dir, env, platform: 'linux', threads });
+    const scanner = createDigestScanner({ home: dir, env, platform: 'linux', threads });
     try {
       const first = await scanner.scan();
       assert.equal(first.total, 2);
@@ -50,19 +47,15 @@ for (const threads of [0, 2]) {
       const claude = first.digests.find((d) => !d.compressed);
       const before = rowsTotal(claude.digest);
       assert.ok(before > 0);
-      assert.equal((await shards(cacheDir)).length, 2, 'one shard per file');
-      assert.equal((await fsp.readdir(cacheDir)).length, 3, 'and one state file, for the plain file only');
 
       const again = await scanner.scan();
       assert.equal(again.digests.find((d) => !d.compressed).digest, claude.digest);
 
-      const fresh = createDigestScanner({ cacheDir, home: dir, env, platform: 'linux', threads });
       await fsp.appendFile(claudeFile, claudeText);
-      const grown = await fresh.scan();
+      const grown = await scanner.scan();
       const d = grown.digests.find((x) => !x.compressed).digest;
       assert.ok(rowsTotal(d) >= before);
-      await fresh.close();
-      const whole = createDigestScanner({ cacheDir: null, home: dir, env, platform: 'linux', threads });
+      const whole = createDigestScanner({ home: dir, env, platform: 'linux', threads });
       const w = (await whole.scan()).digests.find((x) => !x.compressed).digest;
       await whole.close();
       assert.deepEqual(d, w);
@@ -70,7 +63,7 @@ for (const threads of [0, 2]) {
       await fsp.rm(claudeFile);
       const gone = await scanner.scan();
       assert.equal(gone.total, 1);
-      assert.deepEqual((await fsp.readdir(cacheDir)).length, 1, 'its shard and state are removed');
+      assert.equal(gone.digests.length, 1);
     } finally {
       await scanner.close();
       await fsp.rm(dir, { recursive: true, force: true });
@@ -78,28 +71,7 @@ for (const threads of [0, 2]) {
   });
 }
 
-test('no transcript text reaches a shard', async () => {
-  const dir = await home();
-  const text = await fixture('breakdown-claude.jsonl');
-  await fsp.writeFile(path.join(dir, '.claude', 'projects', 'proj', 's.jsonl'), text);
-  const cacheDir = path.join(dir, 'digests');
-  const scanner = createDigestScanner({ cacheDir, home: dir, env: { HOME: dir }, platform: 'linux', threads: 0 });
-  try {
-    await scanner.scan();
-    const names = await fsp.readdir(cacheDir);
-    assert.equal(names.length, 2, 'shard and state');
-    const body = (await Promise.all(names.map((n) => fsp.readFile(path.join(cacheDir, n), 'utf8')))).join('\n');
-    // Every text field in the fixture carries this marker (see tests/events.test.mjs).
-    const markers = [...new Set(String(text).match(/MARK_[A-Z]+_\d+/g) ?? [])];
-    assert.ok(markers.length > 0, 'fixture has secret markers');
-    for (const m of markers) assert.ok(!body.includes(m), `shard leaks ${m}`);
-  } finally {
-    await scanner.close();
-    await fsp.rm(dir, { recursive: true, force: true });
-  }
-});
-
-test('paths under home are stored as ~/…, and the scanner passes home to the adapters', async () => {
+test('paths under home are labeled ~/…, and Breakdown never writes to the filesystem', async () => {
   const { createDigestConsumer } = await import('../src/node/digest-consumer.mjs');
   const homeDir = '/home/tester';
   const line = (obj) => JSON.stringify({ sessionId: 's', cwd: '/elsewhere/proj', timestamp: '2026-11-03T10:00:00.000Z', ...obj });
@@ -116,12 +88,13 @@ test('paths under home are stored as ~/…, and the scanner passes home to the a
 
   const dir = await home();
   await fsp.writeFile(path.join(dir, '.claude', 'projects', 'proj', 's.jsonl'), lines.join('\n') + '\n');
-  const cacheDir = path.join(dir, 'digests');
-  const scanner = createDigestScanner({ cacheDir, home: dir, env: { HOME: dir }, platform: 'linux', threads: 0 });
+  let writes = 0;
+  const countWrite = () => { writes++; };
+  const fs = { ...fsp, writeFile: countWrite, mkdir: countWrite, rename: countWrite, unlink: countWrite };
+  const scanner = createDigestScanner({ fs, home: dir, env: { HOME: dir }, platform: 'linux', threads: 0 });
   try {
-    await scanner.scan();
-    const [shard] = await shards(cacheDir);
-    assert.equal(JSON.parse(await fsp.readFile(path.join(cacheDir, shard), 'utf8')).ctx.home, dir);
+    assert.equal((await scanner.scan()).digests.length, 1);
+    assert.equal(writes, 0);
   } finally {
     await scanner.close();
     await fsp.rm(dir, { recursive: true, force: true });
@@ -132,47 +105,18 @@ test('a folder that fails to list keeps its digests', { skip: process.getuid?.()
   const dir = await home();
   const projDir = path.join(dir, '.claude', 'projects', 'proj');
   await fsp.writeFile(path.join(projDir, 's.jsonl'), await fixture('breakdown-claude.jsonl'));
-  const cacheDir = path.join(dir, 'digests');
-  const scanner = createDigestScanner({ cacheDir, home: dir, env: { HOME: dir }, platform: 'linux', threads: 0 });
+  const scanner = createDigestScanner({ home: dir, env: { HOME: dir }, platform: 'linux', threads: 0 });
   try {
     assert.equal((await scanner.scan()).digests.length, 1);
     await fsp.chmod(projDir, 0o000);
     const blocked = await scanner.scan();
     assert.equal(blocked.digests.length, 1, 'the cached digest is still reported');
-    assert.equal((await shards(cacheDir)).length, 1, 'its shard is kept');
   } finally {
     await fsp.chmod(projDir, 0o755).catch(() => {});
     await scanner.close();
     await fsp.rm(dir, { recursive: true, force: true });
   }
 });
-
-test('a shard from before the 512k price band is read again from the transcript', async () => {
-  const dir = await home();
-  const claudeText = await fixture('breakdown-claude.jsonl');
-  const file = path.join(dir, '.claude', 'projects', 'proj', 's.jsonl');
-  await fsp.writeFile(file, claudeText);
-  const cacheDir = path.join(dir, 'digests');
-  const opts = { cacheDir, home: dir, env: { HOME: dir }, platform: 'linux', threads: 0 };
-  const first = createDigestScanner(opts);
-  const original = (await first.scan()).digests[0].digest;
-  await first.close();
-
-  const [name] = await shards(cacheDir);
-  const shard = JSON.parse(await fsp.readFile(path.join(cacheDir, name), 'utf8'));
-  for (const v of [2, 3]) {
-    await fsp.writeFile(path.join(cacheDir, name), JSON.stringify({ ...shard, v }));
-    const again = createDigestScanner(opts);
-    try {
-      assert.deepEqual((await again.scan()).digests[0].digest, original);
-    } finally {
-      await again.close();
-    }
-    assert.equal(JSON.parse(await fsp.readFile(path.join(cacheDir, name), 'utf8')).v, 4, `version ${v} is rewritten`);
-  }
-  await fsp.rm(dir, { recursive: true, force: true });
-});
-
 
 test('a scan with other extra folders does not join the running one', async () => {
   const dir = await home();
@@ -181,7 +125,7 @@ test('a scan with other extra folders does not join the running one', async () =
   const extraDir = path.join(dir, 'more');
   await fsp.mkdir(extraDir);
   await fsp.writeFile(path.join(extraDir, 'x.jsonl'), text);
-  const scanner = createDigestScanner({ cacheDir: null, home: dir, env: { HOME: dir }, platform: 'linux', threads: 0 });
+  const scanner = createDigestScanner({ home: dir, env: { HOME: dir }, platform: 'linux', threads: 0 });
   try {
     const running = scanner.scan();
     const wider = scanner.scan({ extra: { claude: [extraDir], codex: [] }, since: 1 });
@@ -193,7 +137,7 @@ test('a scan with other extra folders does not join the running one', async () =
   }
 });
 
-test('a .zst past the decompression cap is not decompressed again by a restarted digest scanner', { skip: zstdSkip }, async (t) => {
+test('a .zst past the decompression cap is retried only after the worker restarts', { skip: zstdSkip }, async (t) => {
   const { TOO_LARGE } = await import('../src/node/zstd.mjs');
   const dir = await home();
   t.after(() => fsp.rm(dir, { recursive: true, force: true }));
@@ -202,7 +146,6 @@ test('a .zst past the decompression cap is not decompressed again by a restarted
   // macOS temp folders sit behind a symlink (/var -> /private/var), and on Windows the scanner (told the
   // platform is linux) joins with '/': match the file by any of those spellings.
   const bigPaths = new Set([big, await fsp.realpath(big)]);
-  const cacheDir = path.join(dir, 'digests');
   // Reading the file fails the way decompressing past the 768 MiB cap does; opens are counted.
   let opens = 0;
   const capped = {
@@ -214,15 +157,16 @@ test('a .zst past the decompression cap is not decompressed again by a restarted
       return { read: async () => { throw new Error(TOO_LARGE); }, close: () => handle.close() };
     },
   };
-  const make = () => createDigestScanner({ cacheDir, home: dir, env: { HOME: dir }, platform: 'linux', threads: 0, fs: capped });
+  const make = () => createDigestScanner({ home: dir, env: { HOME: dir }, platform: 'linux', threads: 0, fs: capped });
   const first = make();
+  assert.deepEqual((await first.scan()).files.map((f) => f.state), ['too-large']);
   assert.deepEqual((await first.scan()).files.map((f) => f.state), ['too-large']);
   await first.close?.();
   assert.equal(opens, 1);
   const restarted = make();
   assert.deepEqual((await restarted.scan()).files.map((f) => f.state), ['too-large']);
   await restarted.close?.();
-  assert.equal(opens, 1, 'the restarted scanner does not open it again');
+  assert.equal(opens, 2, 'the previous skip was remembered only in memory');
 });
 
 test('a file last changed before the range is still digested when Usage has turns of its session in the range', async (t) => {

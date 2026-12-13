@@ -146,7 +146,7 @@ test('each level shows the top 25 plus more', () => {
   assert.ok(JSON.stringify(v).length < 900_000);
 });
 
-test('a large tool result above the threshold is a finding, with evidence', () => {
+test('a large tool result above the threshold is a finding, without transcript offsets', () => {
   const { records, digests } = world();
   const v = analyzeBreakdown({ records, digests, range: '7d', now: NOW, catalog });
   const f = v.findings.find((x) => x.kind === 'large-results');
@@ -154,7 +154,7 @@ test('a large tool result above the threshold is a finding, with evidence', () =
   assert.equal(f.where.key, 'src/big.mjs');
   assert.equal(f.where.project, '/w/proj');
   assert.ok(f.usd >= Math.max(1, 0.005 * v.totals.analysedUsd));
-  assert.deepEqual(f.evidence[0], { file: '/t/s1.jsonl', offset: 1001, bytes: 400_000, compressed: false });
+  assert.equal('evidence' in f, false);
   assert.equal(f.lastSeen, `2026-11-03`);
   assert.equal(typeof f.id, 'string');
 });

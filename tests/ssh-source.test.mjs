@@ -59,7 +59,9 @@ function localSource(home, extra = {}) {
 
 test('sshArgs never allows prompts and ends option parsing before the host', () => {
   const a = sshArgs('dev-box');
-  assert.ok(a.includes('BatchMode=yes'));
+  for (const option of ['BatchMode=yes', 'StrictHostKeyChecking=yes', 'ForwardAgent=no', 'ForwardX11=no', 'ClearAllForwardings=yes', 'PermitLocalCommand=no']) {
+    assert.ok(a.includes(option));
+  }
   assert.equal(a[a.indexOf('--') + 1], 'dev-box');
   assert.throws(() => createSshSource({ host: '-oProxyCommand=evil' }), /invalid SSH host/);
 });
@@ -104,7 +106,7 @@ test('appended lines are read from the stored offset; unchanged files are not re
   const r = await source.scan({ force: true });
   assert.equal(r.records.length, 3);
   const read = calls[1];
-  assert.match(read, new RegExp(`s1\\.jsonl' ${size} `), 'tail starts at the old size');
+  assert.ok(read.includes(`claude\t${size}\t${(await fsp.stat(file)).size}\t${file}\n`), 'tail starts at the old size');
   assert.doesNotMatch(read, /s2\.jsonl/, 'unchanged file is not read');
   calls.length = 0;
   await source.scan({ force: true });
@@ -296,8 +298,11 @@ test('close() kills a running ssh and the source never writes its cache afterwar
 test('codex reads only keep codex marker lines', async () => {
   const { readScript } = await import('../src/node/ssh-script.mjs');
   const s = readScript([{ path: '/x/r.jsonl', kind: 'codex', offset: 0, size: 10 }, { path: "/y/it's.jsonl", kind: 'claude', offset: 5, size: 9 }]);
-  assert.match(s, /one '\/x\/r\.jsonl' 0 10 codex/);
-  assert.match(s, /one '\/y\/it'\\''s\.jsonl' 5 9 claude/);
+  assert.ok(s.includes('codex\t0\t10\t/x/r.jsonl\n'));
+  assert.ok(s.includes("claude\t5\t9\t/y/it's.jsonl\n"));
+  assert.ok(!s.includes('AWKP'));
+  assert.doesNotMatch(explain(new Error('private-error-detail')), /private-error-detail/);
+
 });
 
 test('a display name replaces the address in ids, labels and error messages', async () => {
@@ -326,13 +331,13 @@ test('a file rewritten in place at a larger size is read from the start, not tai
   assert.ok(keys.length === 2 && keys.every((k) => k.startsWith('rewritten')), keys.join(', '));
 });
 
-test('the shell fallback also reports a rewritten file instead of tailing it', { skip: isWin }, async (t) => {
+test('the metadata reader reports a rewritten file instead of tailing it', { skip: isWin }, async (t) => {
   const { readScript } = await import('../src/node/ssh-script.mjs');
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ssh-rewrite-'));
   t.after(() => fsp.rm(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'r.jsonl');
   await fsp.writeFile(file, 'abcdefgh\nmore\n');
-  const script = readScript([{ path: file, kind: 'claude', offset: 5, size: 14 }, { path: file, kind: 'claude', offset: 9, size: 14 }]).replace('if command -v python3 >/dev/null 2>&1; then', 'if false; then');
+  const script = readScript([{ path: file, kind: 'claude', offset: 5, size: 14 }, { path: file, kind: 'claude', offset: 9, size: 14 }]);
   const out = await new Promise((resolve, reject) => {
     const child = spawn('sh', ['-s']);
     let text = '';
@@ -343,4 +348,50 @@ test('the shell fallback also reports a rewritten file instead of tailing it', {
   });
   const done = out.split('\n').filter((l) => l.startsWith('\u001eN'));
   assert.deepEqual(done, ['\u001eN\t-1', '\u001eN\t5']);
+});
+
+test('without Python, SSH refuses to transport unfiltered transcripts', { skip: isWin }, async () => {
+  const { readScript } = await import('../src/node/ssh-script.mjs');
+  const script = readScript([{ path: '/unused', kind: 'claude', offset: 0, size: 2 }]);
+  const child = spawn('sh', ['-s']);
+  let out = '';
+  let err = '';
+  child.stdout.on('data', (d) => (out += d));
+  child.stderr.on('data', (d) => (err += d));
+  const result = new Promise((resolve, reject) => {
+    child.on('error', reject);
+    child.on('close', resolve);
+  });
+  child.stdin.end('PATH=/nonexistent\n' + script);
+  assert.equal(await result, 69);
+  assert.equal(out, '');
+  assert.match(explain(new Error(err.trim())), /Python 3/);
+});
+
+test('SSH reader returns usage counters without message bodies or extra info fields', { skip: isWin }, async (t) => {
+  const { readScript } = await import('../src/node/ssh-script.mjs');
+  const fx = await fixture(t);
+  const marker = 'private-fixture-string';
+  const lines = [
+    { type: 'assistant', message: { content: marker, usage: { input_tokens: 13, output_tokens: marker } } },
+    { type: 'event_msg', payload: { type: 'token_count', info: { detail: marker, last_token_usage: { output_tokens: 17, other: marker } } } },
+  ];
+  const jobs = [];
+  for (const [index, kind] of ['claude', 'codex'].entries()) {
+    const file = path.join(fx.proj, kind + '.jsonl');
+    await fsp.writeFile(file, JSON.stringify(lines[index]) + '\n');
+    jobs.push({ path: file, kind, size: (await fsp.stat(file)).size, offset: 0 });
+  }
+  const child = spawn('sh', ['-s']);
+  let out = '';
+  child.stdout.on('data', (d) => (out += d));
+  const result = new Promise((resolve, reject) => {
+    child.on('error', reject);
+    child.on('close', resolve);
+  });
+  child.stdin.end(readScript(jobs));
+  assert.equal(await result, 0);
+  assert.doesNotMatch(out, /private-fixture-string/);
+  assert.match(out, /"input_tokens":13/);
+  assert.match(out, /"output_tokens":17/);
 });

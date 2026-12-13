@@ -509,7 +509,7 @@ test('a folder pill is a toggle: clicking it asks the worker to turn the folder 
   assert.doesNotMatch(get('sources').innerHTML, /<button[^>]*data-source-path[^>]*>[^]*This machine/, 'the machine pill is not a toggle')
   const button = { disabled: false, dataset: { sourcePath: '/Users/neo/.codex' }, getAttribute: () => 'true' }
   off = true
-  get('sources').listeners.click({ target: { closest: () => button } })
+  get('sources').listeners.click({ target: { closest: (selector) => selector === 'button[data-source-path]' ? button : null } })
   await settle()
   const toggle = calls.find((c) => c.name === 'sources.toggle')
   assert.deepEqual(toggle.input, { path: '/Users/neo/.codex', enabled: false })
@@ -517,4 +517,14 @@ test('a folder pill is a toggle: clicking it asks the worker to turn the folder 
   assert.match(get('sources').innerHTML, /class="src off"[^>]*aria-pressed="false"/)
   assert.match(get('sources').innerHTML, /turned off/)
   assert.match(get('sources').innerHTML, /1 local source · 1 off/)
+})
+
+test('selecting an SSH source syncs just that host', async () => {
+  const { calls, get, settle } = await mountPanel()
+  assert.equal(calls.some((c) => c.name === 'sources.sync'), false)
+  const button = { disabled: false, dataset: { sshId: 'ssh:devbox' } }
+  get('sources').listeners.click({ target: { closest: (selector) => selector === 'button[data-ssh-id]' ? button : null } })
+  await settle()
+  assert.deepEqual(calls.filter((c) => c.name.startsWith('sources.')), [{ name: 'sources.sync', input: { id: 'ssh:devbox' } }])
+  assert.equal(calls.at(-1).name, 'usage.report')
 })

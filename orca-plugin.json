@@ -10,7 +10,7 @@
     "url": "https://github.com/Etherll"
   },
   "license": "MIT",
-  "repository": "https://github.com/Etherll/orca-usage-insights",
+  "repository": "https://github.com/chizhikovnikita/orca-usage-insights",
   "icon": "images/icon.png",
   "engines": {
     "orca": ">=1.4.248"
@@ -69,7 +69,7 @@
       {
         "key": "sshHosts",
         "title": "SSH hosts",
-        "description": "One host per line: a name from ~/.ssh/config, or user@host. Key or ssh-agent login only; passwords are not supported. The remote must be Linux or macOS.",
+        "description": "One Linux or macOS host per line. Use a name from ~/.ssh/config or user@host. Select the host in Sources to connect and sync with a key or ssh-agent.",
         "type": "string",
         "multiline": true,
         "default": "",

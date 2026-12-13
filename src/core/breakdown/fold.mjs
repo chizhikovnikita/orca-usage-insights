@@ -9,7 +9,6 @@ const IMAGE_CHARS = 6000;
 export const SLOT_MS = 15 * 60_000;
 const RESIDENT_MAX = 300;
 const COMPOSITION_MAX = 30;
-const BIG_MAX = 10;
 const READS_MAX = 2000;
 const PENDING_MAX = 2000;
 const TTL_5M = 5 * 60_000;
@@ -87,9 +86,6 @@ export function createFold(info = {}, state = null, { adopt = false } = {}) {
       b: B[event.bucket] ?? B.injected,
       t: targetIdx(event.target ?? OWN.unattributed),
       w: chars,
-      offset: Number(event.offset) || 0,
-      bytes: Number(event.bytes) || 0,
-      ts: event.ts ?? null,
       rep: event.callId && s.repeats.includes(event.callId) ? 1 : 0,
     });
     if (s.pending.length > PENDING_MAX) capPending();
@@ -103,7 +99,6 @@ export function createFold(info = {}, state = null, { adopt = false } = {}) {
         const cur = out.get(key);
         if (!cur) out.set(key, { ...a });
         else {
-          if (a.w > cur.w) Object.assign(cur, { offset: a.offset, bytes: a.bytes, ts: a.ts });
           cur.w += a.w;
         }
       }
@@ -213,15 +208,8 @@ export function createFold(info = {}, state = null, { adopt = false } = {}) {
     arrivals.forEach((a, i) => {
       if (shares[i] <= 0) return;
       out.push({ b: a.b, t: a.t, n: shares[i], e: est, rep: a.rep });
-      noteBig(a, shares[i]);
     });
     return out;
-  }
-
-  function noteBig(arrival, tokens) {
-    s.big.push([arrival.offset, arrival.bytes, arrival.t, tokens, arrival.ts]);
-    s.big.sort((x, y) => y[3] - x[3]);
-    if (s.big.length > BIG_MAX) s.big.length = BIG_MAX;
   }
 
   function scaleResident(ctx) {
@@ -325,7 +313,6 @@ export function createFold(info = {}, state = null, { adopt = false } = {}) {
       .sort((x, y) => x[0] - y[0] || x[3] - y[3] || x[4] - y[4] || x[1] - y[1] || x[2] - y[2] || x[5] - y[5] || x[6] - y[6]);
     const used = new Uint8Array(s.targets.length);
     for (const row of rows) used[row[4]] = 1;
-    for (const b of s.big) used[b[2]] = 1;
     const renumber = new Int32Array(s.targets.length);
     const targets = [];
     for (let i = 0; i < s.targets.length; i++) {
@@ -354,7 +341,6 @@ export function createFold(info = {}, state = null, { adopt = false } = {}) {
       models: [...s.models],
       targets,
       rows,
-      big: s.big.map(([offset, bytes, t, tokens, ts]) => [offset, bytes, renumber[t], tokens, ts]),
     };
   }
 }
@@ -375,7 +361,6 @@ function fresh({ harness = 'claude', host = 'local' } = {}) {
     targets: [],
     targetIndex: {},
     rows: {},
-    big: [],
     resident: {},
     pending: [],
     reads: [],

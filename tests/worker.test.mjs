@@ -227,6 +227,7 @@ test('startWorker registers the usage.report, usage.refresh and price handlers',
     'prices.status',
     'prices.sync',
     'prices.undo',
+    'sources.sync',
     'sources.toggle',
     'usage.breakdown',
     'usage.explain',
@@ -541,6 +542,7 @@ test('an SSH host that finishes inside the wait is merged with status ok and no 
   });
   await worker.ready;
   mock.settings.sshHosts = 'box';
+  await mock.handlers.get('sources.sync')({ id: 'ssh:box' });
   const report = await mock.handlers.get('usage.report')({});
   assert.equal(report.sources.find((s) => s.id === 'ssh:box').state, 'ok');
   assert.equal(report.totals.turns, 2);
@@ -565,6 +567,7 @@ test('an SSH host still running after the wait is reported loading, then usage.c
 
   const started = Date.now();
   const handler = mock.handlers.get('usage.report');
+  await mock.handlers.get('sources.sync')({ id: 'ssh:slow' });
   const waiting = await handler({});
   assert.ok(Date.now() - started < 1000, 'the panel does not wait for the host');
   assert.equal(waiting.sources.find((s) => s.id === 'ssh:slow').state, 'loading');
@@ -579,11 +582,9 @@ test('an SSH host still running after the wait is reported loading, then usage.c
   await worker.stop();
 });
 
-test('the status bar poll does not wait for an SSH host', async () => {
+test('the status bar poll never starts a configured SSH host', async () => {
   const mock = mockOrca({ settings: { sshHosts: 'slow' } });
   const ssh = fakeSsh();
-  let release;
-  ssh.hold('slow', new Promise((resolve) => (release = resolve)));
   const worker = startWorker(mock.orca, fakeScanner(() => result([usageRecord()])), {
     statusBar: true,
     now: NOON,
@@ -597,13 +598,13 @@ test('the status bar poll does not wait for an SSH host', async () => {
     }),
   ]);
   assert.equal(mock.statusUpdates().length, 1);
-  release();
-  await waitFor(() => mock.changedPosts() === 1);
+  assert.deepEqual(ssh.info.get('slow').scans, []);
+  assert.equal((await mock.handlers.get('usage.report')({})).sources.find((s) => s.id === 'ssh:slow').state, 'idle');
   await worker.stop();
 });
 
-test('usage.refresh forces every source, SSH included', async () => {
-  const mock = mockOrca({ settings: { sshHosts: 'box' } });
+test('usage.refresh rescans locally; sources.sync connects only to the selected host', async () => {
+  const mock = mockOrca({ settings: { sshHosts: 'box\nother' } });
   const ssh = fakeSsh();
   const scanner = fakeScanner(() => result([usageRecord()]));
   const worker = startWorker(mock.orca, scanner, { now: NOON, pollMs: 60_000, makeSshSource: ssh.make });
@@ -611,7 +612,12 @@ test('usage.refresh forces every source, SSH included', async () => {
   const before = scanner.calls.order.length;
   await mock.handlers.get('usage.refresh')({});
   assert.deepEqual(scanner.calls.order.slice(before), ['scan:force']);
-  assert.equal(ssh.info.get('box').scans.at(-1), true);
+  assert.deepEqual(ssh.info.get('box').scans, []);
+  assert.deepEqual(ssh.info.get('other').scans, []);
+  await assert.rejects(mock.handlers.get('sources.sync')({ id: 'ssh:unconfigured' }), { code: 'invalid_params' });
+  await mock.handlers.get('sources.sync')({ id: 'ssh:other' });
+  assert.deepEqual(ssh.info.get('box').scans, []);
+  assert.deepEqual(ssh.info.get('other').scans, [true]);
   await worker.stop();
 });
 
@@ -623,6 +629,8 @@ test('removing an SSH host closes it and its records leave the report', async ()
   const worker = startWorker(mock.orca, fakeScanner(() => result([usageRecord()])), { now: NOON, pollMs: 60_000, makeSshSource: ssh.make });
   await worker.ready;
   const handler = mock.handlers.get('usage.report');
+  await mock.handlers.get('sources.sync')({ id: 'ssh:a' });
+  await mock.handlers.get('sources.sync')({ id: 'ssh:b' });
   assert.equal((await handler({})).totals.turns, 4);
 
   mock.settings.sshHosts = 'a';
@@ -718,6 +726,7 @@ test('scope and hosts filter the report through the real buildReport', async () 
   ];
   const worker = startWorker(mock.orca, fakeScanner(() => result(local)), { now: NOON, pollMs: 60_000, makeSshSource: ssh.make });
   await worker.ready;
+  await mock.handlers.get('sources.sync')({ id: 'ssh:box' });
   const handler = mock.handlers.get('usage.report');
   assert.equal((await handler({})).totals.turns, 3);
   assert.equal((await handler({ scope: 'worktrees' })).totals.turns, 2, 'the worktree record on each host');
@@ -929,7 +938,8 @@ test('usage.breakdown matches the usage.report total and finds the large result'
   assert.ok(finding);
   const explained = await mock.handlers.get('usage.explain')({ findingId: finding.id });
   assert.ok(explained.prompt.startsWith('<!-- usage-insights explain v1 -->'));
-  assert.ok(explained.prompt.includes('/t/s1.jsonl'));
+  assert.doesNotMatch(explained.prompt, /\/t\/s1\.jsonl|\/w\/proj|node -e/);
+  assert.equal(digests.calls.scan, 1, 'Explain uses the completed Breakdown');
   assert.ok(explained.estTokens > 0);
   await assert.rejects(mock.handlers.get('usage.explain')({ findingId: 'nope' }), { code: 'invalid_params' });
   const drilled = await mock.handlers.get('usage.breakdown')({ path: ['/w/proj'] });
