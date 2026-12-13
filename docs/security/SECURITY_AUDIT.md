@@ -1,6 +1,6 @@
 # Usage Insights — отчёт о безопасности
 
-13 декабря 2026 года. Репозиторий [chizhikovnikita/orca-usage-insights](https://github.com/chizhikovnikita/orca-usage-insights/tree/10b042b328033dc5d547ac0627eef61686abd2fb), версия 1.2.1. Проверен `main` на `10b042b328033dc5d547ac0627eef61686abd2fb`. До правок дерево было чистым. [Оригинал Etherll/orca-usage-insights](https://github.com/Etherll/orca-usage-insights/tree/10b042b328033dc5d547ac0627eef61686abd2fb) имел тот же SHA, расхождение истории 0/0. Исправления находятся в ветке `audit/hardening`. Исходная ветка main сохранена.
+13 декабря 2026 года. Репозиторий [chizhikovnikita/orca-usage-insights](https://github.com/chizhikovnikita/orca-usage-insights/tree/10b042b328033dc5d547ac0627eef61686abd2fb), версия 1.2.1. Проверен `main` на `10b042b328033dc5d547ac0627eef61686abd2fb`. До правок дерево было чистым. [Оригинал Etherll/orca-usage-insights](https://github.com/Etherll/orca-usage-insights/tree/10b042b328033dc5d547ac0627eef61686abd2fb) имел тот же SHA, расхождение истории 0/0. Исправления и отчёты включены в `main`. Временная ветка аудита удалена после слияния. Для получения проверенной ревизии с GitHub или из архива см. [инструкцию по установке](SECURE_INSTALLATION.md).
 
 **Решение о допуске** — только проверка в изоляции. Исходные файлы после исправлений привязаны к [SHA256SUMS](SHA256SUMS). Для рабочего компьютера остаётся обязательной проверка поведения в [тестовом профиле](SECURE_INSTALLATION.md).
 
