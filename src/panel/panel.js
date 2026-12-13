@@ -1,8 +1,80 @@
 // Panel controller: asks the worker for a Report and renders it. Knows nothing about transcripts.
-import { stackedBars, calendarHeatmap, punchCard, donut, hBars, sparkline, areaTrend, segmentBar, providerColor, compact, esc, TOKEN_KEYS, TOKEN_LABELS, TOKEN_COLORS, PROVIDER_LABELS } from './charts.mjs'
+import { stackedBars, calendarHeatmap, punchCard, donut, hBars, sparkline, areaTrend, segmentBar, providerColor, compact, esc, TOKEN_KEYS, TOKEN_COLORS, PROVIDER_LABELS } from './charts.mjs'
 import { pixelBanner } from './art.mjs'
 import { headline, tree, findings, notAnalysed, legend, priceLine, syncBody, changedSyncRows } from './breakdown.js'
 import { normalizeQuery, localDay, dayKey, MIN_USAGE_DATE, RANGE_DAYS } from '../core/query.mjs'
+
+import { usageLanguage, usageMessage, usageNumber, usageMoney, setUsageViewLanguage } from '../core/i18n.mjs'
+
+let panelLanguage = 'ru'
+let localeRead = 0
+const m = (key, values) => usageMessage(panelLanguage, key, values)
+const panelNumber = (n, options) => usageNumber(panelLanguage, n, options)
+const panelCount = (key, count) => m(`${key}_${panelLanguage === 'en' && count === 1 ? 'one' : 'other'}`, { count: panelNumber(count) })
+const localizedCompact = (n) => panelLanguage === 'en'
+  ? compact(n)
+  : panelNumber(n, { notation: 'compact', maximumFractionDigits: 1 })
+
+function showLanguage(language) {
+  const next = usageLanguage(language)
+  const changed = next !== panelLanguage
+  panelLanguage = next
+  setUsageViewLanguage(next)
+  if (document.documentElement) document.documentElement.lang = panelLanguage
+  const picker = $('interface-language')
+  if (picker) picker.value = panelLanguage
+  for (const el of document.querySelectorAll?.('[data-translate]') ?? []) {
+    el.textContent = m(el.getAttribute('data-translate'))
+  }
+  for (const attribute of ['aria-label', 'title', 'placeholder']) {
+    const dataAttribute = 'data-translate-' + attribute
+    for (const el of document.querySelectorAll?.('[' + dataAttribute + ']') ?? []) {
+      el.setAttribute(attribute, m(el.getAttribute(dataAttribute)))
+    }
+  }
+  const showError = state.feedback && !$('status').hidden
+  if (state.report && !showError) render()
+  else if (!showError) renderView()
+  if (!$('date-error').hidden) renderDateError()
+  if ($('sync-dlg').open) renderSync(syncChecked())
+  if ($('explain-dlg').open && changed && state.explainInput) void loadExplain()
+  $('tip').hidden = true
+  if (state.feedback && !$('status').hidden) $('status').textContent = m(state.feedback.key, state.feedback.values)
+  if (state.bd && state.view === 'breakdown') renderBreakdownView(true)
+  if (state.bdFeedback && !$('bd-status').hidden) $('bd-status').textContent = breakdownStatusText()
+}
+
+async function readUsageLanguage() {
+  const requestId = ++localeRead
+  try {
+    const saved = await host?.settings?.get?.('interfaceLanguage')
+    if (requestId === localeRead) showLanguage(saved)
+  } catch {
+    // При сбое чтения оставляем последний применённый язык.
+  }
+}
+
+function bindLanguage() {
+  const picker = $('interface-language')
+  if (!picker) return
+  showLanguage(panelLanguage)
+  picker.addEventListener('change', async () => {
+    const next = usageLanguage(picker.value)
+    const requestId = ++localeRead
+    picker.disabled = true
+    try {
+      if (host?.settings?.set) await host.settings.set('interfaceLanguage', next)
+      else if (host) throw new Error('setting unavailable')
+      if (requestId === localeRead) showLanguage(next)
+    } catch {
+      picker.value = panelLanguage
+      $('live').textContent = m('saveLanguageError')
+    } finally {
+      picker.disabled = false
+    }
+  })
+  void readUsageLanguage()
+}
 
 const $ = (id) => document.getElementById(id)
 const host = globalThis.orca
@@ -11,25 +83,25 @@ const NOTE_KEY = 'usage-insights.prices-note.1.2.0'
 
 function money(n) {
   const v = Number(n) || 0
-  return '$' + (v >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2))
+  return usageMoney(panelLanguage, v, v >= 1000 ? 0 : 2)
 }
 // One decimal, never rounding up to 100.0% unless it is exactly 100%.
 function pct1(x) {
   const v = (Number(x) || 0) * 100
   const shown = v >= 100 ? 100 : Math.min(99.9, Math.round(v * 10) / 10)
-  return `${shown.toFixed(1)}%`
+  return panelNumber(shown / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }
 function pct(x) {
-  return `${Math.round((Number(x) || 0) * 100)}%`
+  return panelNumber(Number(x) || 0, { style: 'percent', maximumFractionDigits: 0 })
 }
 function prettyDay(day) {
-  return new Date(day + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return new Date(day + 'T00:00:00').toLocaleDateString(panelLanguage, { month: 'short', day: 'numeric' })
 }
 
 async function request(name, input) {
   if (host?.plugin?.request) return host.plugin.request(name, input, { timeoutMs: 120000 })
   if (globalThis.__USAGE_PREVIEW__) return globalThis.__USAGE_PREVIEW__(name, input)
-  throw new Error('Orca host is not available.')
+  throw new Error(m('noHost'))
 }
 
 // Breakdown splits cost, so it takes the dates but not the model or cache-token options.
@@ -60,11 +132,12 @@ async function load(kind = 'usage.report') {
   }
   try {
     state.report = await request(kind, filterInput({ usage: true }))
+    state.feedback = null
     render()
     if (state.view === 'breakdown') setTimeout(() => loadBreakdown(), 0)
-    $('live').textContent = kind === 'usage.refresh' ? `Refreshed. ${compact(state.report.totals.total)} tokens in range.` : ''
+    $('live').textContent = kind === 'usage.refresh' ? m('refreshed', { total: localizedCompact(state.report.totals.total) }) : ''
   } catch (err) {
-    showStatus(`Couldn't load usage: ${err?.message || err}`, true)
+    showStatus('loadError', { error: err?.message || err })
   } finally {
     state.busy = false
     $('refresh').classList.remove('spin')
@@ -79,12 +152,13 @@ async function load(kind = 'usage.report') {
   }
 }
 
-function showStatus(text, isError = false) {
+function showStatus(key, values) {
+  state.feedback = { key, values }
   const el = $('status')
-  el.textContent = text
-  el.classList.toggle('error', isError)
+  el.textContent = m(key, values)
+  el.classList.toggle('error', true)
   el.hidden = false
-  if (isError || !state.report) $('content').hidden = true
+  $('content').hidden = true
 }
 
 function tile(label, value, sub = '', extra = '') {
@@ -96,40 +170,40 @@ function tile(label, value, sub = '', extra = '') {
 function cacheTile(t) {
   const hit = t.cacheHitRate ?? t.cacheReuseRate
   const parts = [
-    { label: 'Cache read', value: t.cacheRead || 0, color: TOKEN_COLORS.cacheRead },
-    { label: 'Cache write', value: t.cacheWrite || 0, color: TOKEN_COLORS.cacheWrite },
-    { label: 'Uncached input', value: t.input || 0, color: TOKEN_COLORS.input },
+    { label: m('cacheRead'), value: t.cacheRead || 0, color: TOKEN_COLORS.cacheRead },
+    { label: m('cacheWrite'), value: t.cacheWrite || 0, color: TOKEN_COLORS.cacheWrite },
+    { label: m('uncached'), value: t.input || 0, color: TOKEN_COLORS.input },
   ]
   const tip = esc(JSON.stringify({
-    title: 'Cache',
+    title: m('cache'),
     rows: [
-      ['', 'As recorded, whether or not totals include cache tokens'],
-      ['Hit rate', pct1(hit)],
-      ['', 'read ÷ (read + write + uncached)'],
-      ['Reuse', pct1(t.cacheReuseRate)],
-      ['', 'read ÷ (read + uncached)'],
+      ['', m('cacheRecorded')],
+      [m('cacheHitRate'), pct1(hit)],
+      ['', m('cacheHitFormula')],
+      [m('reuse'), pct1(t.cacheReuseRate)],
+      ['', m('cacheReuseFormula')],
       ...parts.map((p) => [p.label, p.value]),
     ],
   }))
-  return `<div class="tile tile-cache" data-tip="${tip}" tabindex="0" aria-label="Cache hit rate ${pct1(hit)}, reuse ${pct1(t.cacheReuseRate)}">
-    <span class="label">Cache hit rate</span>
+  return `<div class="tile tile-cache" data-tip="${tip}" tabindex="0" aria-label="${esc(m('cacheAria', { hit: pct1(hit), reuse: pct1(t.cacheReuseRate) }))}">
+    <span class="label">${esc(m('cacheHitRate'))}</span>
     <span class="value">${pct1(hit)}</span>
     <div class="meter">${segmentBar(parts, { width: 200, height: 6, id: 'cache-meter' })}</div>
-    <span class="sub">${pct1(t.cacheReuseRate)} reuse · ${compact(t.cacheWrite)} written</span>
+    <span class="sub">${esc(m('cacheSub', { reuse: pct1(t.cacheReuseRate), written: localizedCompact(t.cacheWrite) }))}</span>
   </div>`
 }
 
 // Non-default filters, shown as removable chips beside the Filters button and counted on it.
 function activeFilters() {
   const out = []
-  if (state.scope !== 'all') out.push({ key: 'scope', label: 'Worktrees only' })
+  if (state.scope !== 'all') out.push({ key: 'scope', label: m('worktreeOnly') })
   if (state.provider !== 'all') out.push({ key: 'provider', label: PROVIDER_LABELS[state.provider] || state.provider })
   if (state.host !== 'all') out.push({ key: 'host', label: hostLabel(state.host) })
   if (state.range === 'custom') out.push({ key: 'range', label: state.startDate === state.endDate ? state.startDate : `${state.startDate} – ${state.endDate}` })
   // Breakdown splits cost by what it went on, so the model and cache-token options don't apply there.
   if (state.view !== 'breakdown') {
-    if (state.models !== null) out.push({ key: 'models', label: state.models.length ? `Models: ${state.models.join(', ')}` : 'No models selected' })
-    if (!state.cache) out.push({ key: 'cache', label: 'No cache tokens' })
+    if (state.models !== null) out.push({ key: 'models', label: state.models.length ? m('selectedModels', { models: state.models.join(', ') }) : m('noModelsSelected') })
+    if (!state.cache) out.push({ key: 'cache', label: m('noCacheTokens') })
   }
   return out
 }
@@ -137,10 +211,10 @@ function activeFilters() {
 function renderChips() {
   const list = activeFilters()
   const x = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
-  $('chips').innerHTML = list.map((f) => `<button class="chip" data-clear="${f.key}" aria-label="Remove filter: ${esc(f.label)}">${esc(f.label)}${x}</button>`).join('')
+  $('chips').innerHTML = list.map((f) => `<button class="chip" data-clear="${f.key}" aria-label="${esc(m('removeFilter', { label: f.label }))}">${esc(f.label)}${x}</button>`).join('')
   $('filters-count').hidden = !list.length
   $('filters-count').textContent = String(list.length)
-  $('filters-btn').setAttribute('aria-label', list.length ? `Filters, ${list.length} active` : 'Filters')
+  $('filters-btn').setAttribute('aria-label', list.length ? m('activeFilterCount', { count: panelNumber(list.length) }) : m('filters'))
 }
 
 // Clears one filter (or all). Every filter is part of the worker query, the cache-token option included.
@@ -195,16 +269,16 @@ function setMenu(open) {
 }
 
 function hostLabel(h) {
-  return h === 'local' ? 'This machine' : String(h).replace(/^ssh:/, '')
+  return h === 'local' ? m('sourceLocal') : String(h).replace(/^ssh:/, '')
 }
 
 function ago(iso) {
-  if (!iso) return 'never'
+  if (!iso) return m('never')
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.round(s / 60)} min ago`
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`
-  return `${Math.round(s / 86400)} d ago`
+  if (s < 60) return m('justNow')
+  if (s < 3600) return m('minutesAgo', { count: panelNumber(Math.round(s / 60)) })
+  if (s < 86400) return m('hoursAgo', { count: panelNumber(Math.round(s / 3600)) })
+  return m('daysAgo', { count: panelNumber(Math.round(s / 86400)) })
 }
 
 const SOURCE_ICONS = {
@@ -212,15 +286,16 @@ const SOURCE_ICONS = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   ssh: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
 }
-const STATE_WORDS = { empty: 'No transcripts', off: 'Turned off', ok: 'Up to date', warning: 'Warning', error: 'Error', idle: 'Ready to sync', loading: 'Loading…' }
+const STATE_WORDS = { empty: 'sourceNoTranscripts', off: 'sourceOff', ok: 'sourceUpdated', warning: 'sourceWarning', error: 'sourceError', idle: 'sourceReady', loading: 'sourceLoading' }
 
 // Labels name the transcript root; they never claim which subscription or account a history belongs to.
 function sourceLabel(source) {
+  if (source.kind === 'local') return m('sourceLocal')
   if (source.kind !== 'folder') return source.label
-  const provider = source.provider === 'claude' ? 'Claude' : PROVIDER_LABELS[source.provider] || source.provider || 'Transcripts'
+  const provider = source.provider === 'claude' ? 'Claude' : PROVIDER_LABELS[source.provider] || source.provider || m('sourceTranscripts')
   const parts = String(source.path || source.label || '').split(/[\\/]+/).filter(Boolean)
-  const name = parts.at(-1) || 'root'
-  const type = { orca: 'Orca root', default: 'Default', environment: 'Env root', extra: 'Folder' }[source.source] || 'Folder'
+  const name = parts.at(-1) || m('sourceRoot')
+  const type = m({ orca: 'sourceOrca', default: 'sourceDefault', environment: 'sourceEnv', extra: 'sourceFolder' }[source.source] || 'sourceFolder')
   let id = name
   if (source.source === 'orca') id = (name === 'home' ? parts.at(-2) || name : name).slice(0, 8)
   else if (name === 'home' || name === 'claude' || name === 'codex') id = parts.slice(-2).join('/')
@@ -240,19 +315,19 @@ function renderSources(r) {
   if (!list.length) return
   const pill = (s) => {
     const state = STATE_WORDS[s.state] ? s.state : 'ok'
-    const empty = s.provider === 'opencode' ? 'no database' : 'no transcripts'
-    const meta = state === 'idle' ? 'sync on demand' : state === 'off' ? 'turned off' : state === 'empty' ? empty : state === 'loading' ? 'connecting…' : state === 'error' ? 'failed' : state === 'warning' ? (s.message || 'check settings').toLowerCase().replace(/\.$/, '') : `${compact(s.records || 0)} turns · ${ago(s.lastScanAt)}`
-    const detail = [s.path || '', s.source ? `Source: ${s.source}` : '', state === 'empty' ? empty.replace(/^no /, 'No ') : STATE_WORDS[state], s.message, s.files !== undefined ? `${s.files} files` : '', s.ms ? `scanned in ${s.ms} ms` : '', s.latestRecordAt ? `Latest recorded usage: ${new Date(s.latestRecordAt).toLocaleString()}` : ''].filter(Boolean).join(' · ')
+    const empty = s.provider === 'opencode' ? m('sourceNoDb') : m('sourceNoTranscripts')
+    const meta = state === 'idle' ? m('sourceIdle') : state === 'off' ? m('sourceOff') : state === 'empty' ? empty : state === 'loading' ? m('sourceFetching') : state === 'error' ? m('sourceFailed') : state === 'warning' ? (s.message || m('sourceCheck')).toLowerCase().replace(/\.$/, '') : `${m('sourceTurns', { count: localizedCompact(s.records || 0) })} · ${ago(s.lastScanAt)}`
+    const detail = [s.path || '', s.source ? m('source', { name: s.source }) : '', state === 'empty' ? empty.replace(/^no /, 'No ') : m(STATE_WORDS[state]), s.message, s.files !== undefined ? m('sourceFiles', { count: panelNumber(s.files) }) : '', s.ms ? m('sourceScanned', { ms: panelNumber(s.ms) }) : '', s.latestRecordAt ? m('sourceLatest', { at: new Date(s.latestRecordAt).toLocaleString(panelLanguage) }) : ''].filter(Boolean).join(' · ')
     const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOURCE_ICONS[s.kind] || SOURCE_ICONS.local}</svg>`
     const label = sourceLabel(s)
     const inner = `${icon}<span class="state" aria-hidden="true"></span><span class="name">${esc(label)}</span><span class="meta">${esc(meta)}</span>`
     if (s.kind === 'ssh') {
-      const action = `Sync ${label} over SSH`
+      const action = m('sourceSsh', { label })
       return `<button type="button" class="src ${state}" data-ssh-id="${esc(s.id)}"${state === 'loading' ? ' disabled' : ''} title="${esc(`${action} · ${detail}`)}" aria-label="${esc(`${action}. ${detail}`)}">${inner}</button>`
     }
     if (s.kind === 'folder' && s.path) {
       const on = state !== 'off'
-      const action = on ? 'Click to leave this folder out' : 'Click to count this folder again'
+      const action = on ? m('sourceExclude') : m('sourceInclude')
       return `<button type="button" class="src ${state}" data-source-path="${esc(s.path)}" aria-pressed="${on}" title="${esc(`${detail} · ${action}`)}" aria-label="${esc(`${label}: ${detail}. ${action}`)}">${inner}</button>`
     }
     return `<span class="src ${state}" title="${esc(detail)}" aria-label="${esc(`${label}: ${detail}`)}">${inner}</span>`
@@ -261,13 +336,16 @@ function renderSources(r) {
   const prominent = list.filter((s) => !healthy.includes(s))
   const warnings = folders.length - healthy.length
   const off = folders.filter((s) => s.state === 'off').length
-  const roots = healthy.length ? `<details class="source-details"${wasOpen ? ' open' : ''}><summary>${folders.length} local ${folders.length === 1 ? 'source' : 'sources'}${off ? ` · ${off} off` : ''}${warnings ? ` · ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}` : ''}</summary><div class="source-roots">${healthy.map(pill).join('')}</div></details>` : ''
-  const hint = multi ? '' : '<span class="hint">Click a folder to leave it out. Add folders or SSH hosts in Settings → Plugins → Usage Insights.</span>'
+  const sourceSummary = [panelCount('localSources', folders.length)]
+  if (off) sourceSummary.push(m('disabledSources', { count: panelNumber(off) }))
+  if (warnings) sourceSummary.push(panelCount('sourceWarnings', warnings))
+  const roots = healthy.length ? `<details class="source-details"${wasOpen ? ' open' : ''}><summary>${esc(sourceSummary.join(' · '))}</summary><div class="source-roots">${healthy.map(pill).join('')}</div></details>` : ''
+  const hint = multi ? '' : `<span class="hint">${esc(m('sourcesHint'))}</span>`
   el.innerHTML = prominent.map(pill).join('') + roots + hint
   const problems = list.filter((s) => s.state === 'error' || s.state === 'warning')
   const notes = []
-  if (r.scopeError) notes.push(`${r.scopeError.replace(/\.?$/, '.')} Showing all usage instead.`)
-  for (const s of problems) notes.push(`${sourceLabel(s)}: ${s.message || STATE_WORDS[s.state]}`)
+  if (r.scopeError) notes.push(m('scopeFallback', { error: r.scopeError.replace(/\.?$/, '.') }))
+  for (const s of problems) notes.push(`${sourceLabel(s)}: ${s.message || m(STATE_WORDS[s.state])}`)
   $('notice').hidden = !notes.length
   $('notice').textContent = notes.join('  ·  ')
 }
@@ -279,8 +357,12 @@ function renderModels(r) {
   const shown = choices.filter((model) => model.toLowerCase().includes(query))
   const focusedModel = document.activeElement?.dataset?.model
   $('models-all').setAttribute('aria-pressed', String(state.models === null))
-  $('models').innerHTML = shown.length ? shown.map((model) => `<label class="model-option"><input type="checkbox" data-model="${esc(model)}"${state.models === null || state.models.includes(model) ? ' checked' : ''}><span>${esc(model)}</span></label>`).join('') : '<p class="muted model-empty">No matching models.</p>'
+  $('models').innerHTML = shown.length ? shown.map((model) => `<label class="model-option"><input type="checkbox" data-model="${esc(model)}"${state.models === null || state.models.includes(model) ? ' checked' : ''}><span>${esc(model)}</span></label>`).join('') : `<p class="muted model-empty">${esc(m('noMatchingModels'))}</p>`
   if (focusedModel) [...$('models').querySelectorAll('input')].find((el) => el.dataset.model === focusedModel)?.focus()
+}
+
+function renderDateError() {
+  $('date-error').textContent = m('invalidDates', { minimum: MIN_USAGE_DATE })
 }
 
 function applyDates() {
@@ -288,8 +370,8 @@ function applyDates() {
   const endDate = $('end-date').value
   try {
     normalizeQuery({ range: 'custom', startDate, endDate })
-  } catch (err) {
-    $('date-error').textContent = `Pick a start date on or after ${MIN_USAGE_DATE} and an end date no later than today, with the start on or before the end (${err.message}).`
+  } catch {
+    renderDateError()
     $('date-error').hidden = false
     $('start-date').setAttribute('aria-invalid', 'true')
     $('end-date').setAttribute('aria-invalid', 'true')
@@ -306,7 +388,7 @@ function applyDates() {
 }
 
 function timeZoneName() {
-  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time' } catch { return 'local time' }
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || m('localTime') } catch { return m('localTime') }
 }
 
 async function syncSource(button) {
@@ -316,7 +398,7 @@ async function syncSource(button) {
     await request('sources.sync', { id: button.dataset.sshId })
     await load()
   } catch (err) {
-    showStatus(`Couldn't sync SSH source: ${err?.message || err}`, true)
+    showStatus('sourceSyncFailed', { error: err?.message || err })
   } finally {
     button.disabled = false
   }
@@ -330,11 +412,11 @@ async function toggleSource(button) {
   button.disabled = true
   try {
     await request('sources.toggle', { path, enabled })
-    $('live').textContent = enabled ? 'Folder counted again.' : 'Folder left out.'
+    $('live').textContent = m(enabled ? 'sourceEnabled' : 'sourceDisabled')
     await load()
     if (state.view === 'breakdown') loadBreakdown()
   } catch (err) {
-    showStatus(`Couldn't change the folder: ${err?.message || err}`, true)
+    showStatus('sourceToggleFailed', { error: err?.message || err })
     button.disabled = false
   }
 }
@@ -358,14 +440,14 @@ export function render() {
   const bh = hero.clientHeight || 112
   // One art pixel ≈ 3.3 screen px, so the scene fills any panel width without cropping.
   $('banner').innerHTML = pixelBanner(r, { h: 34, w: Math.max(80, Math.min(400, Math.round((34 * bw) / bh))) })
-  $('updated').textContent = `Updated ${new Date(r.generatedAt).toLocaleString()}`
-  $('hero-total').textContent = compact(shownTotal)
-  $('hero-total').title = `${shownTotal.toLocaleString('en-US')} tokens`
+  $('updated').textContent = m('updated', { time: new Date(r.generatedAt).toLocaleString(panelLanguage) })
+  $('hero-total').textContent = localizedCompact(shownTotal)
+  $('hero-total').title = m('tokensTotal', { total: panelNumber(shownTotal) })
   const zone = timeZoneName()
-  const span = r.startDate && r.endDate ? (r.startDate === r.endDate ? r.startDate : `${r.startDate} – ${r.endDate}`) : 'All history'
-  $('selection-summary').textContent = `${span} · ${zone} · ${includeCache ? 'Includes cache tokens' : 'Excludes cache tokens'} · all accounts combined`
-  $('date-hint').textContent = `Inclusive local dates (${zone}). Use the same date for one day.`
-  $('hero-sub').textContent = `tokens · ${money(t.costUsd)}${t.hasUnpriced ? '+' : ''} est.`
+  const span = r.startDate && r.endDate ? (r.startDate === r.endDate ? r.startDate : `${r.startDate} – ${r.endDate}`) : m('allHistory')
+  $('selection-summary').textContent = `${span} · ${zone} · ${m(includeCache ? 'includesCache' : 'excludesCache')} · ${m('combined')}`
+  $('date-hint').textContent = m('dateLocalHint', { zone })
+  $('hero-sub').textContent = m('estInline', { cost: money(t.costUsd) + (t.hasUnpriced ? '+' : '') })
 
   // Controls reflect state.
   for (const b of $('ranges').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.range === state.range))
@@ -379,10 +461,10 @@ export function render() {
   const opt = (attr, value, label, checked) => `<button role="radio" data-${attr}="${esc(value)}" aria-checked="${checked}"><span class="dot" aria-hidden="true"></span><span><b>${esc(label)}</b></span></button>`
   const showHosts = hosts.length > 1 || state.host !== 'all'
   $('sec-hosts').hidden = !showHosts
-  $('hosts').innerHTML = showHosts ? ['all', ...hosts].map((h) => opt('host', h, h === 'all' ? 'All machines' : hostLabel(h), h === state.host)).join('') : ''
+  $('hosts').innerHTML = showHosts ? ['all', ...hosts].map((h) => opt('host', h, h === 'all' ? m('allMachines') : hostLabel(h), h === state.host)).join('') : ''
   const showProviders = providers.length > 1 || state.provider !== 'all'
   $('sec-providers').hidden = !showProviders
-  $('providers').innerHTML = showProviders ? ['all', ...providers].map((p) => opt('provider', p, p === 'all' ? 'All providers' : PROVIDER_LABELS[p] || p, p === state.provider)).join('') : ''
+  $('providers').innerHTML = showProviders ? ['all', ...providers].map((p) => opt('provider', p, p === 'all' ? m('allProviders') : PROVIDER_LABELS[p] || p, p === state.provider)).join('') : ''
   for (const b of $('scope').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.scope === state.scope))
   $('cache').checked = state.cache
   renderModels(r)
@@ -392,30 +474,30 @@ export function render() {
   const empty = t.turns === 0
   $('status').hidden = !empty || state.view === 'breakdown'
   if (empty) {
-    $('status').textContent = 'No recorded usage matches these dates and filters. Try another range, choose All models, or reset the filters.'
+    $('status').textContent = m('noUsage')
     $('status').classList.remove('error')
   }
   $('content').hidden = state.view === 'breakdown'
 
   const daySpark = sparkline(r.daily.map((d) => keys.reduce((s, k) => s + (d[k] || 0), 0)))
   $('tiles').innerHTML = [
-    tile('Tokens', compact(shownTotal), `${compact(t.input)} in · ${compact(t.output)} out`, `<div class="spark-wrap">${daySpark}</div>`),
-    tile('Est. cost', money(t.costUsd) + (t.hasUnpriced ? '+' : ''), t.hasUnpriced ? 'some models unpriced' : 'at API list prices'),
-    tile('Today', compact(r.today.total), r.today.costUsd == null ? '—' : money(r.today.costUsd)),
+    tile(m('tokens'), localizedCompact(shownTotal), m('inOut', { input: localizedCompact(t.input), output: localizedCompact(t.output) }), `<div class="spark-wrap">${daySpark}</div>`),
+    tile(m('estimated'), money(t.costUsd) + (t.hasUnpriced ? '+' : ''), t.hasUnpriced ? m('someUnpriced') : m('listPrices')),
+    tile(m('today'), localizedCompact(r.today.total), r.today.costUsd == null ? '—' : money(r.today.costUsd)),
     cacheTile(t),
-    tile('Sessions / turns', `${t.sessions.toLocaleString()} / ${t.turns.toLocaleString()}`),
-    tile('Streak', `${r.streak.current} day${r.streak.current === 1 ? '' : 's'}`, `longest ${r.streak.longest}`),
+    tile(m('sessionTurns'), `${t.sessions.toLocaleString(panelLanguage)} / ${t.turns.toLocaleString(panelLanguage)}`),
+    tile(m('streak'), m('days_' + new Intl.PluralRules(panelLanguage).select(r.streak.current), { count: panelNumber(r.streak.current) }), m('longest', { days: panelNumber(r.streak.longest) })),
   ].join('')
 
   const isCost = state.metric === 'cost'
   if (isCost) {
-    $('daily-sub').textContent = 'Estimated cost by day, at API list prices.'
-    $('daily').innerHTML = stackedBars(r.daily, { keys: ['costUsd'], colors: { costUsd: 'var(--s1)' }, labels: { costUsd: 'Cost' }, fmt: money, width: widthOf('daily'), height: 190 })
-    $('daily-legend').innerHTML = legendItem('var(--s1)', 'Cost', money(t.costUsd))
+    $('daily-sub').textContent = m('dayCost')
+    $('daily').innerHTML = stackedBars(r.daily, { keys: ['costUsd'], colors: { costUsd: 'var(--s1)' }, labels: { costUsd: m('cost') }, fmt: money, width: widthOf('daily'), height: 190 })
+    $('daily-legend').innerHTML = legendItem('var(--s1)', m('cost'), money(t.costUsd))
   } else {
-    $('daily-sub').textContent = includeCache ? 'Input, output, cache read and cache write by day.' : 'Input and output by day (cache tokens left out of every total).'
+    $('daily-sub').textContent = includeCache ? m('dayAll') : m('dayUncached')
     $('daily').innerHTML = stackedBars(r.daily, { keys, width: widthOf('daily'), height: 190 })
-    $('daily-legend').innerHTML = keys.map((k) => legendItem(TOKEN_COLORS[k], TOKEN_LABELS[k], compact(t[k]))).join('')
+    $('daily-legend').innerHTML = keys.map((k) => legendItem(TOKEN_COLORS[k], m(k), localizedCompact(t[k]))).join('')
   }
   renderOverview(r, keys, widthOf)
   renderBreakdown(r)
@@ -423,13 +505,13 @@ export function render() {
   syncRadioTabs()
   positionMenu()
 
-  $('peak').textContent = r.peakDay ? `Best: ${prettyDay(r.peakDay.day)} · ${compact(r.peakDay.total)}` : ''
+  $('peak').textContent = r.peakDay ? m('breakdownPeak', { day: prettyDay(r.peakDay.day), total: localizedCompact(r.peakDay.total) }) : ''
   $('calendar').innerHTML = calendarHeatmap(r.calendar)
   $('punch').innerHTML = punchCard(r.punchCard)
 
-  const segs = keys.map((k) => ({ label: TOKEN_LABELS[k], value: t[k] || 0, color: TOKEN_COLORS[k] }))
+  const segs = keys.map((k) => ({ label: m(k), value: t[k] || 0, color: TOKEN_COLORS[k] }))
   $('donut').innerHTML = donut(segs)
-  $('mix-legend').innerHTML = segs.map((s) => legendItem(s.color, s.label, `${compact(s.value)} · ${shownTotal ? ((s.value / shownTotal) * 100).toFixed(1) : '0.0'}%`)).join('')
+  $('mix-legend').innerHTML = segs.map((s) => legendItem(s.color, s.label, `${localizedCompact(s.value)} · ${shownTotal ? pct1(s.value / shownTotal) : pct1(0)}`)).join('')
 
   $('projects').innerHTML = hBars(r.byProject.map((p) => ({ label: p.project, value: p.total })), { width: widthOf('projects') })
 }
@@ -438,37 +520,37 @@ export function render() {
 function renderOverview(r, keys, widthOf) {
   const t = r.totals
   const isCost = state.metric === 'cost'
-  const fmt = isCost ? money : compact
-  $('ov-total').textContent = isCost ? money(t.costUsd) + (t.hasUnpriced ? '+' : '') : compact(keys.reduce((a, k) => a + (t[k] || 0), 0))
-  $('ov-sessions').textContent = `${t.sessions.toLocaleString()} sessions · ${t.turns.toLocaleString()} turns`
+  const fmt = isCost ? money : localizedCompact
+  $('ov-total').textContent = isCost ? money(t.costUsd) + (t.hasUnpriced ? '+' : '') : localizedCompact(keys.reduce((a, k) => a + (t[k] || 0), 0))
+  $('ov-sessions').textContent = m('sessionsTurns', { sessions: panelNumber(t.sessions), turns: panelNumber(t.turns) })
   $('ov-providers').innerHTML = (r.byProvider || []).map((p, i) => {
-    const sessions = p.sessions !== undefined ? `<small>${p.sessions.toLocaleString()} sessions</small>` : ''
-    const amount = isCost ? (p.costUsd == null ? 'unpriced' : money(p.costUsd)) : compact(p.total)
-    const other = isCost ? `${compact(p.total)} tokens` : p.costUsd == null ? 'cost unpriced' : money(p.costUsd)
-    return `<li><span class="sw" style="background:${providerColor(p.provider, i)}"></span><span class="name">${esc(PROVIDER_LABELS[p.provider] || p.provider)}${sessions}</span><span class="amt">${esc(amount)}</span><span class="meta">${pct(p.share)} of tokens · ${esc(other)}</span></li>`
+    const sessions = p.sessions !== undefined ? `<small>${esc(m('sessionsCount', { count: panelNumber(p.sessions) }))}</small>` : ''
+    const amount = isCost ? (p.costUsd == null ? m('unpriced') : money(p.costUsd)) : localizedCompact(p.total)
+    const other = isCost ? m('tokensTotal', { total: localizedCompact(p.total) }) : p.costUsd == null ? m('costUnpriced') : money(p.costUsd)
+    return `<li><span class="sw" style="background:${providerColor(p.provider, i)}"></span><span class="name">${esc(PROVIDER_LABELS[p.provider] || p.provider)}${sessions}</span><span class="amt">${esc(amount)}</span><span class="meta">${esc(m('tokensShare', { percent: pct(p.share) }))} · ${esc(other)}</span></li>`
   }).join('')
   const byHost = r.byHost || []
   $('ov-hosts').hidden = byHost.length < 2
   $('ov-hosts').innerHTML = byHost.length < 2 ? '' : byHost.map((h) => {
-    const amount = isCost ? (h.costUsd == null ? 'unpriced' : money(h.costUsd)) : compact(h.total)
-    return `<li><span class="sw" style="background:var(--muted-fg)"></span><span class="name">${esc(hostLabel(h.host))}<small>${(h.sessions ?? 0).toLocaleString()} sessions</small></span><span class="amt">${esc(amount)}</span><span class="meta">${pct(h.share)} of tokens</span></li>`
+    const amount = isCost ? (h.costUsd == null ? m('unpriced') : money(h.costUsd)) : localizedCompact(h.total)
+    return `<li><span class="sw" style="background:var(--muted-fg)"></span><span class="name">${esc(hostLabel(h.host))}<small>${esc(m('sessionsCount', { count: panelNumber(h.sessions ?? 0) }))}</small></span><span class="amt">${esc(amount)}</span><span class="meta">${esc(m('tokensShare', { percent: pct(h.share) }))}</span></li>`
   }).join('')
-  $('trend-title').textContent = isCost ? 'Daily cost by provider' : 'Daily tokens by provider'
+  $('trend-title').textContent = isCost ? m('costProvider') : m('tokensProvider')
   const all = r.seriesByProvider || [{ provider: r.byProvider?.[0]?.provider || 'claude', daily: r.daily }]
   const live = all.filter((s) => s.daily.some((d) => d.total > 0))
   const series = live.length ? live : all
-  $('trend').innerHTML = areaTrend(series, { metric: isCost ? 'costUsd' : 'total', fmt, axisFmt: isCost ? (v) => '$' + compact(v) : compact, width: widthOf('trend'), height: 210 })
+  $('trend').innerHTML = areaTrend(series, { metric: isCost ? 'costUsd' : 'total', fmt, axisFmt: isCost ? (v) => '$' + localizedCompact(v) : localizedCompact, width: widthOf('trend'), height: 210 })
   const cells = [
-    ['Processed tokens', compact(t.total)],
-    ...(keys.includes('cacheRead') ? [['Cache read', compact(t.cacheRead)], ['Cache write', compact(t.cacheWrite)]] : []),
-    ['Uncached input', compact(t.input)],
-    ['Output', compact(t.output)],
-    ['Cache savings', t.cacheSavingsUsd === undefined ? '—' : money(t.cacheSavingsUsd)],
+    [m('processed'), localizedCompact(t.total)],
+    ...(keys.includes('cacheRead') ? [[m('cacheRead'), localizedCompact(t.cacheRead)], [m('cacheWrite'), localizedCompact(t.cacheWrite)]] : []),
+    [m('uncached'), localizedCompact(t.input)],
+    [m('output'), localizedCompact(t.output)],
+    [m('cacheSavings'), t.cacheSavingsUsd === undefined ? '—' : money(t.cacheSavingsUsd)],
   ]
   $('totals').innerHTML = cells.map(([k, v]) => `<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')
-  const segs = keys.map((k) => ({ label: TOKEN_LABELS[k], value: t[k] || 0, color: TOKEN_COLORS[k] }))
+  const segs = keys.map((k) => ({ label: m(k), value: t[k] || 0, color: TOKEN_COLORS[k] }))
   $('typebar').innerHTML = segmentBar(segs, { width: widthOf('typebar'), id: 'typebar' })
-  $('type-legend').innerHTML = segs.map((s) => legendItem(s.color, s.label, compact(s.value))).join('')
+  $('type-legend').innerHTML = segs.map((s) => legendItem(s.color, s.label, localizedCompact(s.value))).join('')
 }
 
 // Ranked table by model or by day, or every date x model pair with exact counts. The thin line under each
@@ -478,7 +560,7 @@ function renderBreakdown(r) {
   const byModel = state.breakdown === 'model'
   const detailed = state.breakdown === 'day-model'
   const includeCache = r.includeCache ?? state.cache
-  const exact = (n) => Number(n || 0).toLocaleString('en-US')
+  const exact = (n) => Number(n || 0).toLocaleString(panelLanguage)
   const text = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
   const modelCompare = (a, b) => text(String(a.model ?? a.name ?? ''), String(b.model ?? b.name ?? '')) || text(String(a.provider ?? ''), String(b.provider ?? ''))
   const dateCompare = (a, b) => text(String(a.day ?? ''), String(b.day ?? ''))
@@ -493,17 +575,15 @@ function renderBreakdown(r) {
     return rows
   }
   $('rank-sort').value = state.sort
-  $('rank-note').textContent = detailed
-    ? `Exact token counts as recorded. Total ${includeCache ? 'includes' : 'excludes'} cache tokens.`
-    : `Totals ${includeCache ? 'include' : 'exclude'} cache tokens. Hover a token count for its exact value.`
+  $('rank-note').textContent = m(detailed ? 'rankNoteExact' : 'rankNoteHover', { cache: m(includeCache ? 'rankCacheIncluded' : 'rankCacheExcluded') })
   $('breakdown').classList.toggle('detail', detailed)
   if (detailed) {
     const rows = sortRows((r.byDayModel || []).map((row) => ({ ...row, tokens: row.total })))
-    const columns = ['Date', 'Provider', 'Model', 'Input', 'Output', 'Cache read', 'Cache write', 'Total', 'Cost']
-    const head = `<thead><tr>${columns.map((label) => `<th scope="col">${label}</th>`).join('')}</tr></thead>`
+    const columns = ['date', 'provider', 'model', 'input', 'output', 'cacheRead', 'cacheWrite', 'total', 'cost'].map((key) => m(key))
+    const head = `<thead><tr>${columns.map((label) => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>`
     const body = rows.length
       ? rows.map((row) => `<tr><td>${esc(row.day)}</td><td>${esc(PROVIDER_LABELS[row.provider] || row.provider)}</td><td>${esc(row.model)}</td>${['input', 'output', 'cacheRead', 'cacheWrite', 'total'].map((key) => `<td>${esc(exact(row[key]))}</td>`).join('')}<td${row.costUsd == null ? ' class="muted"' : ''}>${row.costUsd == null ? '—' : money(row.costUsd)}</td></tr>`).join('')
-      : `<tr><td colspan="${columns.length}" class="muted">No recorded usage matches these dates and filters.</td></tr>`
+      : `<tr><td colspan="${columns.length}" class="muted">${esc(m('rankNoUsage'))}</td></tr>`
     $('breakdown').innerHTML = head + `<tbody>${body}</tbody>`
     return
   }
@@ -519,15 +599,15 @@ function renderBreakdown(r) {
   sortRows(rows)
   const key = (x) => (isCost ? x.cost ?? 0 : x.tokens)
   const top = Math.max(0, ...rows.map(key))
-  const head = `<thead><tr><th scope="col">#</th><th scope="col">${byModel ? 'Model' : 'Day'}</th><th scope="col">Cost</th><th scope="col">Share</th><th scope="col">Tokens</th></tr></thead>`
+  const head = `<thead><tr>${['rank', byModel ? 'model' : 'day', 'cost', 'tokenShareLabel', 'tokens'].map((column) => `<th scope="col">${esc(m(column))}</th>`).join('')}</tr></thead>`
   const body = rows.length
     ? rows.map((x, i) => {
         const color = byModel ? colorOf(x.provider) : 'var(--s1)'
         const width = top > 0 ? Math.max(2, (key(x) / top) * 100) : 0
         const dot = byModel && x.provider ? `<span class="sw" style="background:${color}"></span>` : ''
-        return `<tr><td class="rank">${i + 1}</td><td class="name"><span class="nm">${dot}${esc(x.name)}</span><span class="share-line" style="width:${width.toFixed(1)}%;background:${color}"></span></td><td${x.cost == null ? ' class="muted"' : ''}>${x.cost == null ? '—' : money(x.cost)}</td><td class="muted">${x.share < 0.001 && x.share > 0 ? '&lt;0.1%' : (x.share * 100).toFixed(1) + '%'}</td><td title="${esc(exact(x.tokens))} tokens">${esc(compact(x.tokens))}</td></tr>`
+        return `<tr><td class="rank">${i + 1}</td><td class="name"><span class="nm">${dot}${esc(x.name)}</span><span class="share-line" style="width:${width.toFixed(1)}%;background:${color}"></span></td><td${x.cost == null ? ' class="muted"' : ''}>${x.cost == null ? '—' : money(x.cost)}</td><td class="muted">${esc(x.share < 0.001 && x.share > 0 ? `<${pct1(0.001)}` : pct1(x.share))}</td><td title="${esc(m('tokensTotal', { total: exact(x.tokens) }))}">${esc(localizedCompact(x.tokens))}</td></tr>`
       }).join('')
-    : `<tr><td colspan="5" class="muted" style="text-align:center">No recorded usage matches these dates and filters.</td></tr>`
+    : `<tr><td colspan="5" class="muted" style="text-align:center">${esc(m('rankNoUsage'))}</td></tr>`
   $('breakdown').innerHTML = head + `<tbody>${body}</tbody>`
 }
 
@@ -551,8 +631,8 @@ function renderNote() {
   let seen = false
   try { seen = globalThis.localStorage?.getItem(NOTE_KEY) === '1' } catch {}
   const el = $('note')
-  if (seen || !el.hidden) return
-  el.innerHTML = 'Prices now come from a per-model catalog with tiers and 1-hour cache writes, so some costs differ from earlier versions. <button class="link-btn" id="note-ok">Got it</button>'
+  if (seen || state.noteDismissed) return
+  el.innerHTML = `${esc(m('olderPricing'))} <button class="link-btn" id="note-ok">${esc(m('gotIt'))}</button>`
   el.hidden = false
 }
 
@@ -561,7 +641,8 @@ async function loadBreakdown() {
   state.bdBusy = true
   $('bd-stale').hidden = true
   if (!state.bd) {
-    $('bd-status').textContent = 'Splitting your usage by file, command and tool… The first run reads the transcripts in this range and takes a few seconds.'
+    state.bdFeedback = { key: 'scanBreakdown' }
+    $('bd-status').textContent = m('scanBreakdown')
     $('bd-status').classList.remove('error')
     $('bd-status').hidden = false
   }
@@ -569,7 +650,8 @@ async function loadBreakdown() {
     const view = await request('usage.breakdown', { ...filterInput(), ...(state.bdPath.length ? { path: state.bdPath } : {}) })
     if (view?.loading) {
       const { done = 0, total = 0 } = view.loading
-      $('bd-status').textContent = `Reading transcripts… ${done.toLocaleString()} of ${total.toLocaleString()} files. This view updates when it's done.`
+      state.bdFeedback = { key: 'bdReading', values: { done, total } }
+      $('bd-status').textContent = breakdownStatusText()
       $('bd-status').classList.remove('error')
       $('bd-status').hidden = false
       state.bdLoading = true
@@ -580,7 +662,8 @@ async function loadBreakdown() {
     state.bdPath = view.path || []
     renderBreakdownView()
   } catch (err) {
-    $('bd-status').textContent = `Couldn't build the breakdown: ${err?.message || err}`
+    state.bdFeedback = { key: 'bdFailed', values: { error: err?.message || err } }
+    $('bd-status').textContent = breakdownStatusText()
     $('bd-status').classList.add('error')
     $('bd-status').hidden = false
   } finally {
@@ -592,10 +675,19 @@ async function loadBreakdown() {
   }
 }
 
-function renderBreakdownView() {
+function breakdownStatusText() {
+  const { key, values } = state.bdFeedback
+  if (key === 'bdReading') return m(key, { done: panelNumber(values.done), total: panelNumber(values.total) })
+  return m(key, values)
+}
+
+function renderBreakdownView(keepStatus = false) {
   const v = state.bd
   if (!v) return
-  $('bd-status').hidden = true
+  if (!keepStatus) {
+    state.bdFeedback = null
+    $('bd-status').hidden = true
+  }
   $('bd-body').hidden = false
   $('bd-head').innerHTML = headline(v)
   const t = tree(v)
@@ -612,7 +704,10 @@ function renderBreakdownView() {
 // picks before the setting is read is kept; a load that started without one (a background
 // usage.changed) is redone on the default.
 async function firstLoad() {
-  host?.settings?.onDidChange?.((change) => { if (change?.key === 'defaultRange') readDefaultRange() })
+  host?.settings?.onDidChange?.((change) => {
+    if (change?.key === 'defaultRange') readDefaultRange()
+    if (change?.key === 'interfaceLanguage') void readUsageLanguage()
+  })
   readDefaultRange()
   // A slow host doesn't hold the first report back: it loads now and moves once the setting arrives.
   const slow = globalThis.setTimeout?.(() => { if (!state.report && !state.busy) load() }, 1500)
@@ -668,25 +763,42 @@ async function priceAction(action) {
   if (action === 'sync') return openSync()
   try {
     await request(action === 'undo' ? 'prices.undo' : 'prices.reset')
-    $('live').textContent = action === 'undo' ? 'Previous prices restored.' : 'Bundled prices restored.'
+    $('live').textContent = action === 'undo' ? m('pricesPrevious') : m('pricesBundled')
   } catch (err) {
-    showStatus(`Couldn't change prices: ${err?.message || err}`, true)
+    showStatus('pricesFailed', { error: err?.message || err })
   }
   await loadPrices()
 }
 
+function syncChecked() {
+  return new Map([...$('sync-body').querySelectorAll('input[type=checkbox][data-key]')].map((box) => [box.dataset.key, box.checked]))
+}
+
+function renderSync(checked) {
+  const body = $('sync-body')
+  if (state.sync) body.innerHTML = syncBody(state.sync, checked)
+  else body.textContent = m('pricesFetch')
+  const feedback = state.syncFeedback
+  if (feedback) {
+    if (!state.sync) body.textContent = ''
+    body.insertAdjacentHTML('afterbegin', `<p class="status error">${esc(m(feedback.key, feedback.values))}</p>`)
+  }
+}
+
 async function openSync() {
   const dlg = $('sync-dlg')
-  $('sync-body').innerHTML = '<p class="muted">Fetching LiteLLM and models.dev…</p>'
+  state.syncFeedback = null
+  $('sync-body').textContent = m('pricesFetch')
   $('sync-apply').disabled = true
   state.sync = null
   if (!dlg.open) dlg.showModal?.()
   try {
     state.sync = await request('prices.sync')
-    $('sync-body').innerHTML = syncBody(state.sync)
+    renderSync()
     $('sync-apply').disabled = !changedSyncRows(state.sync.rows).some((r) => r.status !== 'overridden')
   } catch (err) {
-    $('sync-body').innerHTML = `<p class="status error">Couldn't fetch prices: ${esc(err?.message || err)}</p>`
+    state.syncFeedback = { key: 'pricesFetchFailed', values: { error: err?.message || err } }
+    renderSync()
   }
 }
 
@@ -697,26 +809,38 @@ async function applySync() {
   try {
     await request('prices.apply', { diffId: state.sync.diffId, keys })
     $('sync-dlg').close?.()
-    $('live').textContent = `${keys.length} price${keys.length === 1 ? '' : 's'} applied.`
+    $('live').textContent = m('countPrices', { count: panelNumber(keys.length) })
     await loadPrices()
   } catch (err) {
     const stale = err?.code === 'stale_diff' || /stale_diff|out of date/.test(String(err?.message))
-    $('sync-body').insertAdjacentHTML('afterbegin', `<p class="status error">${esc(stale ? 'Prices changed since this sync. Sync again.' : `Couldn't apply: ${err?.message || err}`)}</p>`)
+    state.syncFeedback = stale ? { key: 'syncStale' } : { key: 'syncApplyFailed', values: { error: err?.message || err } }
+    renderSync(syncChecked())
     $('sync-apply').disabled = false
   }
 }
 
-async function openExplain(findingId) {
+function openExplain(findingId) {
   const dlg = $('explain-dlg')
-  $('explain-text').value = 'Building the prompt…'
-  $('explain-size').textContent = ''
+  state.explainInput = { ...filterInput(), findingId }
   if (!dlg.open) dlg.showModal?.()
+  return loadExplain()
+}
+
+async function loadExplain() {
+  const input = { ...state.explainInput, language: panelLanguage }
+  state.pendingExplain = input
+  $('explain-copy').disabled = true
+  $('explain-text').value = m('explainBuilding')
+  $('explain-size').textContent = ''
   try {
-    const res = await request('usage.explain', { ...filterInput(), findingId })
+    const res = await request('usage.explain', input)
+    if (state.pendingExplain !== input) return
     $('explain-text').value = res.prompt
-    $('explain-size').textContent = `≈ ${compact(res.estTokens)} prompt tokens`
+    $('explain-size').textContent = m('promptTokens', { total: localizedCompact(res.estTokens) })
+    $('explain-copy').disabled = false
   } catch (err) {
-    $('explain-text').value = `Couldn't build the prompt: ${err?.message || err}`
+    if (state.pendingExplain !== input) return
+    $('explain-text').value = m('explainFailed', { error: err?.message || err })
   }
 }
 
@@ -732,8 +856,8 @@ async function copyExplain() {
   } catch {
     try { ok = document.execCommand('copy') } catch {}
   }
-  $('explain-copy').textContent = ok ? 'Copied' : 'Press Ctrl+C to copy'
-  setTimeout(() => { $('explain-copy').textContent = 'Copy prompt' }, 2000)
+  $('explain-copy').textContent = ok ? m('copied') : m('copyKeys')
+  setTimeout(() => { $('explain-copy').textContent = m('copyPrompt') }, 2000)
 }
 
 function bindBreakdown() {
@@ -770,6 +894,7 @@ function bindBreakdown() {
   $('note').addEventListener('click', (e) => {
     if (!e.target.closest('#note-ok')) return
     try { globalThis.localStorage?.setItem(NOTE_KEY, '1') } catch {}
+    state.noteDismissed = true
     $('note').hidden = true
   })
   for (const id of ['sync-dlg', 'explain-dlg']) {
@@ -797,8 +922,8 @@ function bindTooltip() {
     if (!el) { tip.hidden = true; return }
     let data
     try { data = JSON.parse(el.getAttribute('data-tip')) } catch { return }
-    const fmt = (v) => (typeof v === 'number' ? `${compact(v)}${v >= 1000 ? ` (${v.toLocaleString()})` : ''}` : v)
-    tip.innerHTML = `<b>${esc(data.title)}</b>` + data.rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${esc(fmt(v))}</span></div>`).join('') + (data.total !== undefined ? `<div class="row"><span>Total</span><span>${esc(fmt(data.total))}</span></div>` : '')
+    const fmt = (v) => (typeof v === 'number' ? `${localizedCompact(v)}${v >= 1000 ? ` (${v.toLocaleString(panelLanguage)})` : ''}` : v)
+    tip.innerHTML = `<b>${esc(data.title)}</b>` + data.rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${esc(fmt(v))}</span></div>`).join('') + (data.total !== undefined ? `<div class="row"><span>${esc(m('total'))}</span><span>${esc(fmt(data.total))}</span></div>` : '')
     tip.hidden = false
     const pad = 12
     const edge = 4
@@ -971,6 +1096,7 @@ function bindControls() {
 
 if (typeof document !== 'undefined' && document.getElementById('app')) {
   bindControls()
+  bindLanguage()
   bindBreakdown()
   bindTooltip()
   firstLoad()

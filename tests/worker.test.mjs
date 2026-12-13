@@ -191,7 +191,7 @@ test('manifest is the trusted worker with exactly the declared keys', () => {
 
 test('manifest declares the source settings as multiline strings', () => {
   const manifest = JSON.parse(readFileSync(path.join(root, 'orca-plugin.json'), 'utf8'))
-  assert.deepEqual(manifest.contributes.settings.map((s) => s.key), ['extraClaudeFolders', 'extraCodexFolders', 'sshHosts', 'disabledFolders', 'defaultRange'])
+  assert.deepEqual(manifest.contributes.settings.map((s) => s.key), ['extraClaudeFolders', 'extraCodexFolders', 'sshHosts', 'disabledFolders', 'defaultRange', 'interfaceLanguage'])
   for (const setting of manifest.contributes.settings.slice(0, 4)) {
     assert.deepEqual(Object.keys(setting), ['key', 'title', 'description', 'type', 'multiline', 'default', 'placeholder'])
     assert.equal(setting.type, 'string')
@@ -355,7 +355,7 @@ test('usage.refresh forces a rescan without dropping the file cache, for the req
 });
 
 test('status bar shows today tokens and estimated cost on start', async () => {
-  const mock = mockOrca();
+  const mock = mockOrca({ settings: { interfaceLanguage: 'en' } });
   const records = [usageRecord({ input: 1_000_000, output: 0, cacheRead: 0, cacheWrite: 0 })];
   const worker = startWorker(mock.orca, fakeScanner(() => result(records)), { statusBar: true, now: NOON, pollMs: 60_000 });
   await worker.ready;
@@ -366,8 +366,47 @@ test('status bar shows today tokens and estimated cost on start', async () => {
   await worker.stop();
 });
 
+test('an in-flight poll does not replace a newer status bar language', async () => {
+  const mock = mockOrca({ settings: { interfaceLanguage: 'en' } });
+  let languageChanged;
+  mock.orca.settings = {
+    get: async () => mock.settings.interfaceLanguage,
+    onDidChange: (listener) => { languageChanged = listener; },
+  };
+  const hostCall = mock.orca.host.call;
+  let holdSettings = false;
+  let releaseSettings;
+  mock.orca.host.call = async (method, args) => {
+    if (method === 'settings.get' && holdSettings) {
+      const stale = mock.settings;
+      return new Promise((resolve) => { releaseSettings = () => resolve({ settings: stale }); });
+    }
+    return hostCall(method, args);
+  };
+  const worker = startWorker(mock.orca, fakeScanner(() => result([usageRecord()])), {
+    statusBar: true, now: NOON, pollMs: 60_000, agentSettleMs: 0,
+  });
+  try {
+    await worker.ready;
+    assert.match(mock.statusUpdates().at(-1).text, /today/);
+    holdSettings = true;
+    mock.emit('agent.status.changed', { state: 'done' });
+    await waitFor(() => releaseSettings);
+    mock.settings = { interfaceLanguage: 'ru' };
+    languageChanged({ key: 'interfaceLanguage' });
+    await waitFor(() => mock.statusUpdates().length === 2);
+    assert.match(mock.statusUpdates().at(-1).text, /Сегодня/);
+    releaseSettings();
+    await waitFor(() => mock.statusUpdates().length === 3);
+    assert.match(mock.statusUpdates().at(-1).text, /Сегодня/);
+  } finally {
+    releaseSettings?.();
+    await worker.stop();
+  }
+});
+
 test('status bar shows $0.00 when today has only unpriced usage', async () => {
-  const mock = mockOrca();
+  const mock = mockOrca({ settings: { interfaceLanguage: 'en' } });
   const records = [usageRecord({ provider: 'codex', model: 'gpt-5-codex', output: 1200, input: 0 })];
   const worker = startWorker(mock.orca, fakeScanner(() => result(records)), { statusBar: true, now: NOON, pollMs: 60_000 });
   await worker.ready;
@@ -939,6 +978,11 @@ test('usage.breakdown matches the usage.report total and finds the large result'
   const explained = await mock.handlers.get('usage.explain')({ findingId: finding.id });
   assert.ok(explained.prompt.startsWith('<!-- usage-insights explain v1 -->'));
   assert.doesNotMatch(explained.prompt, /\/t\/s1\.jsonl|\/w\/proj|node -e/);
+  const explainedRu = await mock.handlers.get('usage.explain')({ findingId: finding.id, language: 'ru' });
+  assert.ok(explainedRu.prompt.startsWith('<!-- usage-insights explain v1 -->'));
+  assert.match(explainedRu.prompt, /Большой результат инструмента/);
+  assert.match(explainedRu.prompt, /Стоимость по опубликованным ценам API:.*\$/);
+  assert.doesNotMatch(explainedRu.prompt, /\/t\/s1\.jsonl|\/w\/proj|node -e/);
   assert.equal(digests.calls.scan, 1, 'Explain uses the completed Breakdown');
   assert.ok(explained.estTokens > 0);
   await assert.rejects(mock.handlers.get('usage.explain')({ findingId: 'nope' }), { code: 'invalid_params' });

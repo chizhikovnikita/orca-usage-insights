@@ -1,101 +1,102 @@
-> **Fork** [chizhikovnikita/orca-usage-insights](https://github.com/chizhikovnikita/orca-usage-insights), derived from [Etherll/orca-usage-insights](https://github.com/Etherll/orca-usage-insights). For a reviewed revision, follow the [installation and verification guide](docs/security/SECURE_INSTALLATION.md). Replace `<reviewed-40-hex-commit>` with the full approved SHA.
-> [Security audit and remaining risks](docs/security/ORCA_PLUGINS_SECURITY_AUDIT.md) · [SBOM](docs/security/sbom/bom.cdx.json)
+**Русский** · [English](README.en.md)
+
+> **Форк** [chizhikovnikita/orca-usage-insights](https://github.com/chizhikovnikita/orca-usage-insights) проекта [Etherll/orca-usage-insights](https://github.com/Etherll/orca-usage-insights). Для установки проверенной версии следуйте [руководству по установке и проверке](docs/security/SECURE_INSTALLATION.md). Подставьте полный SHA одобренного коммита вместо `<reviewed-40-hex-commit>`.
+> [Аудит безопасности и остаточные риски](docs/security/ORCA_PLUGINS_SECURITY_AUDIT.md) · [Перечень компонентов ПО (SBOM)](docs/security/sbom/bom.cdx.json)
 
 <h1 align="center">
   <img src="images/icon.png" alt="" height="72"><br>
   Usage Insights
 </h1>
 
-<h3 align="center">See how much Claude Code, Codex and OpenCode you actually use, inside Orca.</h3>
+<h3 align="center">Статистика использования Claude Code, Codex и OpenCode прямо в Orca.</h3>
 
 <p align="center">
-  <a href="#install">Install</a> •
-  <a href="#what-you-get">What you get</a> •
-  <a href="#breakdown">Breakdown</a> •
-  <a href="#prices">Prices</a> •
-  <a href="#more-machines-and-folders">More machines</a> •
-  <a href="#speed">Speed</a> •
-  <a href="#privacy">Privacy</a> •
-  <a href="https://github.com/chizhikovnikita/orca-usage-insights">Fork on GitHub</a>
+  <a href="#установка">Установка</a> •
+  <a href="#возможности">Возможности</a> •
+  <a href="#детализация">Детализация</a> •
+  <a href="#цены">Цены</a> •
+  <a href="#дополнительные-машины-и-папки">Дополнительные машины</a> •
+  <a href="#производительность">Производительность</a> •
+  <a href="#конфиденциальность">Конфиденциальность</a> •
+  <a href="https://github.com/chizhikovnikita/orca-usage-insights">Форк на GitHub</a>
 </p>
 
 <p align="center">
-  <img src="images/cover.png" alt="Usage Insights in an Orca window: token totals, a split by provider and machine, and a daily trend" width="900">
+  <img src="images/cover.png" alt="Usage Insights в окне Orca: суммарное число токенов, распределение по провайдерам и машинам и динамика по дням" width="900">
 </p>
 
-## Install
+## Установка
 
-In Orca, go to **Settings → Plugins → Add plugin → From a Git URL** and paste `https://github.com/chizhikovnikita/orca-usage-insights.git#<reviewed-40-hex-commit>`. Orca asks you to approve it first, because it reads files on your machine (more on that [below](#privacy)).
+В Orca откройте **Settings → Plugins → Add plugin → From a Git URL** и вставьте `https://github.com/chizhikovnikita/orca-usage-insights.git#<reviewed-40-hex-commit>`. Orca запросит разрешение на чтение локальных файлов. [Какие данные читает плагин](#конфиденциальность)
 
-Then open it from the bar chart icon in the right sidebar. The status bar shows today's tokens too; hover it for the cost and cache hit rate, or click it to show or hide the sidebar.
+Откройте плагин через значок столбчатой диаграммы на правой боковой панели. Строка состояния показывает расход токенов за сегодня. Наведите на него курсор, чтобы увидеть стоимость и долю попаданий в кэш, или нажмите, чтобы открыть или скрыть боковую панель.
 
-Needs Orca 1.4.248 or newer.
+Требуется Orca версии 1.4.248 или новее.
 
-## What you get
+## Возможности
 
-The panel reads your Claude Code and Codex transcripts, plus the local OpenCode database, and turns them into:
+Панель собирает статистику из журналов сеансов Claude Code и Codex и локальной базы OpenCode.
 
-* **Totals** for today, 7 days, 30 days, 90 days, everything or dates you pick: tokens, estimated cost, today, cache hit rate, sessions and your streak.
-* **Daily charts** of tokens or cost, per token type and per provider.
-* **A 26-week activity calendar** and a weekday by hour chart of when you work.
-* **Rankings** by model, project and machine, and a sortable **Date × model** table with exact input, output and cache token counts.
-* **A Breakdown view** that shows what your spend went on, down to the file or command ([more below](#breakdown)).
-* **A pixel-art skyline** at the top, drawn from your daily usage. The stars are your streak.
+* **Сводка** за сегодня, 7, 30 или 90 дней, за всё время или за выбранный период. В ней видны расход токенов, расчётная стоимость, показатели за сегодня, доля попаданий в кэш, число сеансов и серия дней подряд с активностью.
+* **Графики по дням** с расходом токенов или стоимостью по типам токенов и провайдерам.
+* **Календарь активности за 26 недель** и график активности по дням недели и часам.
+* **Рейтинги** по моделям, проектам и машинам, а также сортируемая таблица **Дата × модель** с точным числом входных, выходных и кэшированных токенов.
+* **Детализация** расходов вплоть до конкретного файла или команды. [Подробнее](#детализация)
+* **Пиксельный городской силуэт** вверху панели формируется по расходу за каждый день. Звёзды обозначают серию дней подряд с активностью.
 
-It updates a few seconds after an agent finishes a turn, so the numbers keep up while you work.
+Данные обновляются через несколько секунд после завершения хода агента.
 
-**7d** is the default range; **Default range** in **Settings → Plugins → Usage Insights** changes it. **Today** is the current local day from midnight, not the last 24 hours. **Custom** takes a start and end date (both included, in local time; pick the same date twice for one day). The calendar and streak keep their full history whatever the range.
+По умолчанию выбран период **7 дн.**. Изменить его можно в **Settings → Plugins → Usage Insights** через параметр **Default range**. Период **Сегодня** начинается в полночь по местному времени. В режиме **Другой период** задайте даты начала и окончания. Обе даты включаются в период по местному времени. Чтобы посмотреть один день, укажите одну дату в обоих полях. Календарь и серия дней всегда рассчитываются по всей истории.
 
-One **Filters** menu narrows it down: only sessions that ran in an Orca worktree, one provider, one or more models, one machine, or no cache tokens. Turning cache tokens off takes them out of every total, share and chart; the cache read and write counts and the cost stay as recorded. A model selection is a fixed list, so a model that shows up later is only included under **All models**.
-
-<table>
-  <tr>
-    <td><img src="images/screenshot-cost.png" alt="Daily cost, activity calendar, rhythm chart and model breakdown"></td>
-    <td><img src="images/screenshot-filters.png" alt="The Filters menu open, with Orca worktrees only selected"></td>
-  </tr>
-  <tr>
-    <td><img src="images/screenshot-activity.png" alt="Light theme: activity calendar, rhythm, breakdown, token mix and projects"></td>
-    <td><img src="images/screenshot-sidebar.png" alt="The panel at sidebar width in dark and light themes"></td>
-  </tr>
-</table>
-
-Cost is an estimate at list API prices, so it's what the same tokens would cost on the API, not your bill. Claude, OpenAI and OpenCode models are priced, per exact model, with long-prompt tiers and 1-hour cache writes ([more below](#prices)). OpenCode model names keep their channel (`opencode/` for Console, `opencode-go/` for Go), since the same model can cost different amounts on each. A model with no price counts toward tokens, and its cost shows as `+`.
-
-## Breakdown
-
-Switch the panel to **Breakdown** to see what the money went on. It splits the same total as the Usage view, to the cent, into:
-
-* **Buckets**: session start (system prompt, tools, memory files), tool results, your messages, injected context, earlier replies, compaction summaries, cache rebuilds and output.
-* **Where it went**: click from a project into its folders and files, or into its commands (`$ git status`, `$ npm test`), subagents and other tools.
-* **Patterns worth a look**: large tool results that stayed in context, the same file read again with no edit in between, and the cache expiring after a break. Each card shows what that pattern cost.
+В меню **Фильтры** можно оставить только сеансы из рабочих деревьев Orca, выбрать одного провайдера, одну или несколько моделей или одну машину, а также исключить кэшированные токены. При исключении кэшированных токенов они вычитаются из всех сводных показателей, долей и графиков. Записанные значения чтения из кэша, записи в кэш и стоимости сохраняются. Выбор моделей фиксируется. Модель, которая появится позже, будет автоматически учитываться только при выборе **Все модели**.
 
 <table>
   <tr>
-    <td><img src="images/screenshot-breakdown.png" alt="Breakdown: spend split into buckets, and one project's src folder split by file"></td>
-    <td><img src="images/screenshot-patterns.png" alt="Patterns worth a look: a large test output, a file read again, and the cache expiring after a break, each with its cost"></td>
+    <td><img src="images/screenshot-cost.png" alt="Стоимость по дням, календарь и график активности, распределение по моделям"></td>
+    <td><img src="images/screenshot-filters.png" alt="Открытое меню фильтров с включённым ограничением по рабочим деревьям Orca"></td>
+  </tr>
+  <tr>
+    <td><img src="images/screenshot-activity.png" alt="Светлая тема: календарь и график активности, детализация, состав токенов и проекты"></td>
+    <td><img src="images/screenshot-sidebar.png" alt="Панель на ширину боковой колонки в тёмной и светлой темах"></td>
   </tr>
 </table>
 
-Each pattern has an **Explain** button. It offers an anonymized prompt with a fixed pattern category, token and session counts, and estimated cost. Copy it into an agent for general advice. The prompt uses the Breakdown you already opened.
+Расчётная стоимость показывает, сколько стоил бы тот же объём токенов по опубликованным тарифам API. Для Claude, OpenAI и OpenCode учитываются тарифы конкретных моделей, включая отдельные тарифы для длинных запросов и запись в кэш на час. В названиях моделей OpenCode сохраняются каналы (`opencode/` для Console, `opencode-go/` для Go), поскольку цена одной модели может различаться по каналам. Если цена модели неизвестна, её токены учитываются, а стоимость обозначается знаком `+`. [Подробнее о ценах](#цены)
 
+## Детализация
 
-`≈` marks a split that is estimated (several tool results in one turn are split by size). Spend that can't be split, such as usage on SSH hosts or in OpenCode, is listed under **Not analysed** with the reason. Breakdown follows the range, custom dates included, but not the model or cache-token filters. Opening Breakdown starts a local scan of transcripts in the range. Later scans in the same worker session can reuse in-memory details and read only new lines.
+Переключите панель в режим **Детализация**, чтобы узнать, из чего складывается стоимость. Сумма совпадает со сводкой использования с точностью до цента.
 
-## Prices
+* **Категории расходов**. Начало сеанса (системный запрос, инструменты и файлы памяти), результаты инструментов, ваши сообщения, добавленный контекст, предыдущие ответы, сводки после сжатия контекста, пересоздание кэша и выходные токены.
+* **Источники расходов**. Внутри проекта можно перейти к папкам и файлам, командам (`$ git status`, `$ npm test`), субагентам и другим инструментам.
+* **Что стоит проверить**. Крупные результаты инструментов, оставшиеся в контексте, повторное чтение файла без изменений и истечение срока действия кэша после паузы. На каждой карточке показана оценка стоимости.
 
-Prices ship with the plugin, taken from [LiteLLM](https://github.com/BerriAI/litellm) and [models.dev](https://models.dev) (for OpenCode's Console and Go prices). The line at the bottom of the panel says which prices are in use.
+<table>
+  <tr>
+    <td><img src="images/screenshot-breakdown.png" alt="Детализация: расходы по категориям и по файлам в папке src одного из проектов"></td>
+    <td><img src="images/screenshot-patterns.png" alt="Крупный вывод тестов, повторное чтение файла и истечение срока действия кэша после паузы с оценкой стоимости для каждого случая"></td>
+  </tr>
+</table>
 
-**Sync prices** fetches the current lists from LiteLLM and [models.dev](https://models.dev) and shows what would change, and by how much for your last 30 days. Only the rows you tick are applied. Rows where the two sources agree come pre-ticked; big jumps and anything odd never are. **Undo** puts the previous prices back, and **Reset** goes back to the bundled ones.
+Кнопка **Объяснить** на карточке предлагает обезличенный запрос с заранее заданной категорией, числом токенов и сеансов, а также расчётной стоимостью. Скопируйте запрос агенту, чтобы получить общие рекомендации. Запрос составляется по данным уже открытой детализации.
 
-### Your own prices
+Знак `≈` отмечает приблизительное распределение. Например, стоимость нескольких результатов инструментов за один ход распределяется пропорционально их размеру. Расходы, которые нельзя разложить по категориям, например с SSH-хостов или из OpenCode, показаны в разделе **Без детализации** с пояснением. Детализация учитывает выбранный период, включая произвольные даты, и охватывает все модели и кэшированные токены. При открытии панель запускает локальное сканирование журналов за указанный период. Повторное сканирование в том же сеансе фонового процесса может использовать данные из памяти и читать только новые строки.
 
-To set a price yourself, for a discount, a proxy or a model neither list has, create `price-overrides.json` in the plugin's cache folder:
+## Цены
 
-* Linux: `~/.cache/orca-usage-insights/`
-* macOS: `~/Library/Caches/orca-usage-insights/`
-* Windows: `%LOCALAPPDATA%\orca-usage-insights\`
+В плагин включены тарифы из [LiteLLM](https://github.com/BerriAI/litellm) и [models.dev](https://models.dev), включая тарифы OpenCode Console и Go. Внизу панели указано, какие тарифы применяются.
 
-Prices are USD per million tokens:
+Кнопка **Синхронизировать цены** загружает актуальные списки из LiteLLM и [models.dev](https://models.dev) и показывает, что изменится, включая влияние на расходы за последние 30 дней. Применяются только отмеченные строки. Строки с совпадающими данными двух источников отмечаются автоматически. Резкие и подозрительные изменения требуют ручного выбора. Кнопка **Отменить** возвращает предыдущие цены, а **Вернуть встроенные цены** — тарифы из комплекта плагина.
+
+### Свои цены
+
+Чтобы учесть скидку, указать цены прокси или добавить модель, которой нет в обоих списках, создайте файл `price-overrides.json` в папке кэша плагина.
+
+* Linux — `~/.cache/orca-usage-insights/`
+* macOS — `~/Library/Caches/orca-usage-insights/`
+* Windows — `%LOCALAPPDATA%\orca-usage-insights\`
+
+Цены указываются в долларах США (USD) за миллион токенов.
 
 ```json
 {
@@ -108,75 +109,79 @@ Prices are USD per million tokens:
 }
 ```
 
-The first entry changes one price of a known model, the second adds a new model, and the alias prices a model name as another. A new model needs its `provider` unless its name starts with `claude-`: `anthropic` splits cache writes into `5m` and `1h`, and every other provider (including `openai`, the default) takes one `default` rate. Use an `opencode/` or `opencode-go/` name to set a channel price. Your file always wins over the bundled and synced prices, and Sync, Undo and Reset never change it. The panel picks up edits on the next refresh and lists any line it couldn't use.
+Первая запись меняет одну цену известной модели, вторая добавляет новую модель, а псевдоним назначает одной модели цены другой. Для новой модели укажите `provider`, если её имя не начинается с `claude-`. Для `anthropic` тарифы записи в кэш задаются отдельно для `5m` и `1h`, а для остальных провайдеров, включая `openai` по умолчанию, используется единый тариф `default`. Для тарифа конкретного канала используйте имя с префиксом `opencode/` или `opencode-go/`. Цены из этого файла имеют приоритет над встроенными и загруженными тарифами. Синхронизация, отмена и сброс сохраняют файл в исходном виде. Панель подхватит правки при следующем обновлении и перечислит строки, которые не удалось применить.
 
-## More machines and folders
+## Дополнительные машины и папки
 
-By default the plugin reads this machine's `~/.claude`, `~/.config/claude` and `~/.codex`, plus `CLAUDE_CONFIG_DIR` and `CODEX_HOME` when they're set, and every Claude profile and Codex account home Orca manages. A new account shows up on the next scan.
+По умолчанию плагин читает `~/.claude`, `~/.config/claude` и `~/.codex` на текущей машине, папки из переменных `CLAUDE_CONFIG_DIR` и `CODEX_HOME`, если они заданы, а также домашние каталоги всех профилей Claude и аккаунтов Codex под управлением Orca. Новый аккаунт появится при следующем сканировании.
 
-OpenCode 2.x is read from `${XDG_DATA_HOME:-~/.local/share}/opencode/opencode.db` (on Windows, `%USERPROFILE%\.local\share\opencode`, not `%APPDATA%`), or from the file `OPENCODE_DB` names. Channel builds such as `opencode-dev.db` count too, and installs older than 2.x are read from their old tables. The database is opened read-only and only changed messages are read. **Refresh** also drops messages deleted in OpenCode. It needs `node:sqlite` (Node 22.5 or newer, which Orca ships); without it the source shows a warning and everything else still works. SSH hosts don't read OpenCode yet.
+База OpenCode 2.x читается из `${XDG_DATA_HOME:-~/.local/share}/opencode/opencode.db`, из папки `%USERPROFILE%\.local\share\opencode` на Windows (путь определяется по `%USERPROFILE%`, независимо от `%APPDATA%`) или из файла, указанного в `OPENCODE_DB`. Учитываются базы других каналов, например `opencode-dev.db`. Для версий до 2.x используются таблицы прежнего формата. База открывается в режиме чтения. При сканировании читаются только изменившиеся сообщения. Кнопка **Обновить данные из журналов** также убирает из статистики сообщения, удалённые в OpenCode. Для чтения базы нужен `node:sqlite` (Node 22.5 или новее в комплекте Orca). При его отсутствии рядом с источником появляется предупреждение, а остальные источники продолжают работать. Сбор данных OpenCode с SSH-хостов пока недоступен.
 
-Histories from all of them are combined. A transcript that several accounts share counts once, and so does a hard link or a copied Codex turn. Codex turns are matched by turn ID, so a session resumed or copied under a new session ID still counts once. Older Codex logs have no turn IDs and can't be matched across sessions. The transcripts don't say which subscription paid for a turn, so the totals cover all accounts together. The source strip under the filters shows each folder's status, files, turns and latest usage, and a transcript that several folders share is counted in each of them there.
+Истории всех источников объединяются. Общий для нескольких аккаунтов журнал, жёсткая ссылка и скопированный ход Codex учитываются один раз. Ходы Codex сопоставляются по идентификатору хода, поэтому возобновление или копирование сеанса с новым идентификатором сеанса не задваивает данные. В старых журналах Codex идентификаторов ходов нет, поэтому сопоставить их между сеансами нельзя. В журналах не указано, по какой подписке оплачен ход, поэтому сводка охватывает все аккаунты вместе. Строка источников под фильтрами показывает состояние каждой папки, количество файлов и ходов и время последнего использования. Общий журнал отображается в счётчике каждой папки, которой он принадлежит.
 
-Click a folder there to leave it out, and click it again to count it again. A folder you turn off stays off after a restart; the list is in Settings as **Turned-off transcript folders**. Turning one back on doesn't read its files again.
+Нажмите на папку в строке источников, чтобы исключить её из расчётов, и нажмите ещё раз, чтобы снова включить. Выбор сохраняется после перезапуска, а список исключённых папок доступен в настройках под именем **Turned-off transcript folders**. При повторном включении уже прочитанные файлы загружать заново не нужно.
 
-You can add more in **Settings → Plugins → Usage Insights**, one per line:
+Дополнительные источники можно задать в **Settings → Plugins → Usage Insights**, по одному на строку.
 
-**Extra folders**, for a WSL install, a second config folder or an old backup:
+Параметры **Extra Claude Code folders** и **Extra Codex folders** подойдут для установки в WSL, второго каталога конфигурации или резервной копии.
 
 ```text
 \\wsl.localhost\Ubuntu\home\you\.claude
 ~/backup/.claude
 ```
 
-**SSH hosts**, to include usage from your other machines. Use a name from `~/.ssh/config` or `user@host`. Add `name = host` to show a short name instead of the address:
+Параметр **SSH hosts** добавляет статистику с других машин. Укажите имя из `~/.ssh/config` или адрес вида `user@host`. Чтобы показывать короткое имя вместо адреса, используйте запись `name = host`.
 
 ```text
 devbox
 aws = ec2-1-2-3-4.compute.amazonaws.com
 ```
 
-Select a configured host in the source strip to sync that host over SSH. Every sync starts from this action. The connection uses your own `ssh` with keys or ssh-agent authentication, and the other machine needs to be Linux or macOS with Python 3. The remote reader filters each record before transfer. Without Python, SSH sync stops to avoid sending unfiltered transcripts. The first pull can take a while on a big history, then only metadata from new lines comes over. Each source shows its status with the reason if something fails.
+Чтобы запустить синхронизацию по SSH, каждый раз выбирайте настроенный хост в строке источников. Для подключения используется ваша команда `ssh` с ключами или аутентификацией через ssh-agent. На удалённой машине требуется Linux или macOS с Python 3. Удалённая программа фильтрует каждую запись перед передачей. Если Python отсутствует, синхронизация останавливается, чтобы избежать передачи нефильтрованных журналов. Первая загрузка большой истории может занять время. Далее передаются только метаданные новых строк. При сбое рядом с источником отображается причина.
 
-Using an Orca server? Install the plugin there too, or add the server as an SSH host to see it here.
+Если вы используете Orca Server, установите плагин на сервере или добавьте сервер в список SSH-хостов, чтобы видеть его статистику на текущей машине.
 
-The first scan after this update reads every Codex transcript again, so copied turns can be matched. Claude transcripts aren't read again. An offline SSH host shows its Codex history again when it reconnects.
+При первом сканировании после этого обновления плагин перечитывает все журналы Codex для сопоставления копий ходов. Для Claude используются уже прочитанные данные. История Codex с недоступного SSH-хоста снова появится после подключения.
 
-## Speed
+## Производительность
 
-Measured on a history of about 5,100 transcripts and 418,000 turns:
+Замеры сделаны на истории из примерно 5 100 журналов и 418 000 ходов.
 
-* **Opening the panel** takes about 0.3 s, from the cache. The very first open, with no cache, reads everything once in about 2 s.
-* **After an agent turn**, only the new lines are read, and only the changed transcript is merged again (a few milliseconds). For OpenCode, only changed messages are queried (about 15 ms on a 50,000-turn database), and a restart doesn't open an unchanged database.
-* **Breakdown** rebuilds its local detail when first opened after a worker restart. It reuses in-memory data when you open it again in the same worker session.
-* **Memory**: the records take about 110 MB, and Breakdown about 50 MB more once opened. The first full read uses up to about 1 GB for a few seconds while it reads in parallel.
+* **Открытие панели** занимает около 0,3 с при загрузке из кэша. При первом открытии с пустым кэшем полное чтение занимает около 2 с.
+* **После хода агента** плагин читает только новые строки и заново объединяет данные изменившегося журнала за несколько миллисекунд. Для OpenCode запрашиваются только изменившиеся сообщения (около 15 мс для базы из 50 000 ходов). При перезапуске неизменившаяся база остаётся закрытой.
+* **Детализация** восстанавливает локальные данные при первом открытии после перезапуска фонового процесса. При повторном открытии в том же сеансе используются данные из памяти.
+* **Память**. Записи занимают около 110 МБ. После открытия детализации требуется ещё около 50 МБ. Во время первого полного чтения параллельная обработка в течение нескольких секунд может потреблять до 1 ГБ.
 
-The first open after updating from 1.1.0 reads everything once, like a first install, because the usage cache keeps more per turn (such as 1-hour cache writes).
+При первом открытии после обновления с версии 1.1.0 плагин полностью перечитывает историю, как при новой установке. Кэш теперь хранит больше сведений о каждом ходе, например объём записи в кэш на час.
 
-## Privacy
+## Конфиденциальность
 
-Usage reports and Breakdown run locally. Selecting an SSH host starts a connection to that host and retrieves usage records. Clicking **Sync prices** downloads public price lists from `raw.githubusercontent.com` (LiteLLM) and `models.dev`. Model names and usage totals are compared locally after the lists arrive.
+Отчёты и детализация рассчитываются локально. При выборе SSH-хоста плагин подключается к этому хосту и получает записи об использовании. Кнопка **Синхронизировать цены** загружает публичные тарифы с `raw.githubusercontent.com` (LiteLLM) и `models.dev`. После загрузки названия моделей и объёмы использования сопоставляются локально.
 
-**What it reads:** your Claude Code and Codex transcripts, including Codex's compressed `.jsonl.zst` files, and your local OpenCode SQLite database. Breakdown does not read OpenCode yet, so its spend shows under **Not analysed**.
+Плагин **читает** журналы Claude Code и Codex, в том числе сжатые файлы Codex `.jsonl.zst`, а также локальную базу SQLite OpenCode. Подробный разбор OpenCode пока недоступен, поэтому его расходы отображаются в разделе **Без детализации**.
 
-**What it keeps** in the usage cache is the token counts and the metadata needed to group usage and update it efficiently, including times, model names, project folders, session identifiers and scan cursors.
+В кэше использования **хранятся** количества токенов и метаданные для группировки и обновления статистики, включая время, названия моделей, каталоги проектов, идентификаторы сеансов и позиции чтения журналов.
 
-Breakdown keeps its bucket totals, file labels and command families in memory while the worker is running. It creates no disk cache. Older versions could leave a `digests-v1` folder in the plugin cache; you can remove it with the older plugin stopped. Explain copies only the aggregate metrics and fixed guidance into the prompt.
+Детализация хранит суммы по категориям, метки файлов и группы команд только в памяти фонового процесса. В старых версиях в кэше плагина могла остаться папка `digests-v1`. Её можно удалить, предварительно остановив старую версию плагина. Функция «Объяснить» копирует в запрос только агрегированные показатели и заранее заданные указания.
 
-The worker needs Orca's "full access" to read local data. It sends usage metrics and the labels used in the active panel, including file labels and command families when Breakdown is open. It also reads your workspace list for the worktrees filter and its own settings, and listens for agent completion to refresh local usage.
+Для чтения локальных данных фоновому процессу требуется разрешение Orca «Полный доступ». Процесс передаёт в активную панель показатели и подписи, которые она отображает, включая метки файлов и группы команд при открытой детализации. Он также читает список ваших рабочих областей для фильтра по рабочим деревьям, обращается к настройкам плагина и обновляет локальную статистику по завершении хода агента.
 
-## Development
+## Разработка
 
-Plain Node 24 with no dependencies (Node's built-in zstd needs 23.8 or newer).
+Для разработки используется Node 24 без дополнительных зависимостей. Встроенная поддержка zstd доступна с Node 23.8.
 
 ```sh
-node scripts/build.mjs          # bundle src/panel into panel/index.html (commit it)
-node --test tests/*.test.mjs    # tests
-orca plugin dev load .          # try it in Orca
+node scripts/build.mjs          # собрать src/panel в panel/index.html и включить файл в коммит
+node --test tests/*.test.mjs    # запустить тесты
+orca plugin dev load .          # проверить плагин в Orca
 ```
 
-There's also `scripts/preview.mjs` to render the panel with your own data in a browser (`--breakdown` opens the Breakdown view), `scripts/bench-worker.mjs` to time it, `scripts/prices.mjs` to regenerate the bundled prices from LiteLLM and models.dev price files (`node scripts/prices.mjs <litellm.json> [modelsdev.json] --write`), and `scripts/media/render.mjs`, which makes the images above from made-up demo data.
+Скрипт `scripts/preview.mjs` открывает панель с вашими данными в браузере (флаг `--breakdown` открывает детализацию). Скрипт `scripts/bench-worker.mjs` измеряет производительность. Скрипт `scripts/prices.mjs` обновляет встроенные тарифы по файлам LiteLLM и models.dev (`node scripts/prices.mjs <litellm.json> [modelsdev.json] --write`). Скрипт `scripts/media/render.mjs` создаёт изображения из этого README на демонстрационных данных.
 
-## License
+## Язык интерфейса
+
+Панель по умолчанию открывается на русском. Язык можно поменять селектором **Русский / English** рядом с фильтрами. Открытая панель сразу обновится и запомнит выбор. [Руководство по локализации](LOCALIZATION.md)
+
+## Лицензия
 
 MIT

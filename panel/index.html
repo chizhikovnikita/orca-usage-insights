@@ -431,6 +431,9 @@ button.src:disabled { cursor: progress; opacity: .7; }
 .src.off { color: var(--muted-fg); border-style: dashed; }
 .src.off .name { font-weight: 500; text-decoration: line-through; }
 .src.off .state { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted-fg); }
+
+.locale-selector { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.locale-selector select { max-width: 100%; color: inherit; background: var(--bg); }
 </style>
 </head>
 <body>
@@ -439,64 +442,65 @@ button.src:disabled { cursor: progress; opacity: .7; }
     <div id="banner" class="banner-wrap"></div>
     <div class="hero-text">
       <h1>Usage Insights</h1>
-      <p id="updated" class="muted">Reading your Claude Code, Codex and OpenCode usage…</p>
+      <p id="updated" class="muted" data-translate="loading">Reading your Claude Code, Codex and OpenCode usage…</p>
     </div>
     <div class="hero-stat"><strong id="hero-total"></strong><span id="hero-sub" class="muted"></span></div>
   </section>
 
-  <nav class="controls" aria-label="Filters">
-    <div class="seg" role="radiogroup" aria-label="View" id="view">
-      <button role="radio" data-view="usage" aria-checked="true">Usage</button><button role="radio" data-view="breakdown" aria-checked="false" tabindex="-1">Breakdown</button>
+  <nav class="controls" aria-label="Filters" data-translate-aria-label="filters">
+    <div class="seg" role="radiogroup" aria-label="View" data-translate-aria-label="view" id="view">
+      <button role="radio" data-view="usage" aria-checked="true" data-translate="usage">Usage</button><button role="radio" data-view="breakdown" aria-checked="false" tabindex="-1" data-translate="breakdown">Breakdown</button>
     </div>
-    <div class="seg" role="radiogroup" aria-label="Range" id="ranges">
-      <button role="radio" data-range="1d" aria-checked="false" tabindex="-1">Today</button><button role="radio" data-range="7d" aria-checked="true">7d</button><button role="radio" data-range="30d" aria-checked="false" tabindex="-1">30d</button><button role="radio" data-range="90d" aria-checked="false" tabindex="-1">90d</button><button role="radio" data-range="all" aria-checked="false" tabindex="-1">All</button><button role="radio" data-range="custom" aria-checked="false" tabindex="-1" aria-controls="custom-range">Custom</button>
+    <div class="seg" role="radiogroup" aria-label="Range" data-translate-aria-label="range" id="ranges">
+      <button role="radio" data-range="1d" aria-checked="false" tabindex="-1" data-translate="today">Today</button><button role="radio" data-range="7d" aria-checked="true" data-translate="range7">7d</button><button role="radio" data-range="30d" aria-checked="false" tabindex="-1" data-translate="range30">30d</button><button role="radio" data-range="90d" aria-checked="false" tabindex="-1" data-translate="range90">90d</button><button role="radio" data-range="all" aria-checked="false" tabindex="-1" data-translate="all">All</button><button role="radio" data-range="custom" aria-checked="false" tabindex="-1" aria-controls="custom-range" data-translate="custom">Custom</button>
     </div>
-    <div class="seg" role="radiogroup" aria-label="Measure" id="metric">
-      <button role="radio" data-metric="tokens" aria-checked="true">Tokens</button><button role="radio" data-metric="cost" aria-checked="false" tabindex="-1">Cost</button>
+    <div class="seg" role="radiogroup" aria-label="Measure" data-translate-aria-label="measure" id="metric">
+      <button role="radio" data-metric="tokens" aria-checked="true" data-translate="tokens">Tokens</button><button role="radio" data-metric="cost" aria-checked="false" tabindex="-1" data-translate="cost">Cost</button>
     </div>
     <div class="filters-wrap">
       <button class="filter-btn" id="filters-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="filters-pop">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-        Filters<span class="count" id="filters-count" hidden></span>
+        <span data-translate="filters">Filters</span><span class="count" id="filters-count" hidden></span>
       </button>
-      <div class="popover" id="filters-pop" role="dialog" aria-label="Filters" hidden>
+      <div class="popover" id="filters-pop" role="dialog" aria-label="Filters" data-translate-aria-label="filters" hidden>
         <section class="pop-section">
-          <h3 class="pop-title" id="scope-title">Sessions</h3>
+          <h3 class="pop-title" id="scope-title" data-translate="sessions">Sessions</h3>
           <div class="opt-list" role="radiogroup" aria-labelledby="scope-title" id="scope">
-            <button role="radio" data-scope="all" aria-checked="true"><span class="dot" aria-hidden="true"></span><span><b>All sessions</b><small>Everything on the sources below</small></span></button>
-            <button role="radio" data-scope="worktrees" aria-checked="false" tabindex="-1"><span class="dot" aria-hidden="true"></span><span><b>Orca worktrees only</b><small>Sessions that ran inside a worktree</small></span></button>
+            <button role="radio" data-scope="all" aria-checked="true"><span class="dot" aria-hidden="true"></span><span><b data-translate="allSessions">All sessions</b><small data-translate="allSources">Everything on the sources below</small></span></button>
+            <button role="radio" data-scope="worktrees" aria-checked="false" tabindex="-1"><span class="dot" aria-hidden="true"></span><span><b data-translate="worktreeOnly">Orca worktrees only</b><small data-translate="worktreeHint">Sessions that ran inside a worktree</small></span></button>
           </div>
         </section>
         <section class="pop-section" id="sec-providers" hidden>
-          <h3 class="pop-title" id="providers-title">Provider</h3>
+          <h3 class="pop-title" id="providers-title" data-translate="provider">Provider</h3>
           <div class="opt-list" role="radiogroup" aria-labelledby="providers-title" id="providers"></div>
         </section>
         <section class="pop-section" id="sec-models">
-          <h3 class="pop-title" id="models-title">Models</h3>
-          <label class="sr-only" for="model-search">Search models</label>
-          <input type="search" id="model-search" class="model-search" placeholder="Search models…" autocomplete="off">
-          <button class="link-btn" id="models-all">All models</button>
+          <h3 class="pop-title" id="models-title" data-translate="models">Models</h3>
+          <label class="sr-only" for="model-search" data-translate="searchModels">Search models</label>
+          <input type="search" id="model-search" class="model-search" placeholder="Search models…" data-translate-placeholder="searchPlaceholder" autocomplete="off">
+          <button class="link-btn" id="models-all" data-translate="allModels">All models</button>
           <div class="model-list" role="group" aria-labelledby="models-title" id="models"></div>
         </section>
         <section class="pop-section" id="sec-hosts" hidden>
-          <h3 class="pop-title" id="hosts-title">Machine</h3>
+          <h3 class="pop-title" id="hosts-title" data-translate="machine">Machine</h3>
           <div class="opt-list" role="radiogroup" aria-labelledby="hosts-title" id="hosts"></div>
         </section>
         <section class="pop-section" id="sec-cache">
-          <label class="toggle"><input type="checkbox" id="cache" checked> Include cache tokens</label>
+          <label class="toggle"><input type="checkbox" id="cache" checked> <span data-translate="includeCache">Include cache tokens</span></label>
         </section>
-        <footer class="pop-foot"><button class="link-btn" id="filters-reset">Reset filters</button><button class="link-btn" id="filters-done">Done</button></footer>
+        <footer class="pop-foot"><button class="link-btn" id="filters-reset" data-translate="resetFilters">Reset filters</button><button class="link-btn" id="filters-done" data-translate="done">Done</button></footer>
       </div>
     </div>
-    <div class="chips" id="chips" aria-label="Active filters"></div>
-    <button class="icon-btn" id="refresh" title="Rescan transcripts" aria-label="Rescan transcripts"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+    <label class="locale-selector"><span data-translate="language">Interface language</span> <select id="interface-language"><option value="ru">Русский</option><option value="en">English</option></select></label>
+    <div class="chips" id="chips" aria-label="Active filters" data-translate-aria-label="activeFilters"></div>
+    <button class="icon-btn" id="refresh" title="Rescan transcripts" data-translate-title="rescan" aria-label="Rescan transcripts" data-translate-aria-label="rescan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
   </nav>
 
-  <section id="custom-range" class="custom-range" aria-label="Custom date range" hidden>
-    <label>Start date<input type="date" id="start-date" aria-describedby="date-hint date-error"></label>
-    <label>End date<input type="date" id="end-date" aria-describedby="date-hint date-error"></label>
-    <button id="date-apply" class="filter-btn">Apply</button>
-    <p id="date-hint" class="muted">Inclusive dates in your local time zone. Use the same date for one day.</p>
+  <section id="custom-range" class="custom-range" aria-label="Custom date range" data-translate-aria-label="customRange" hidden>
+    <label><span data-translate="startDate">Start date</span><input type="date" id="start-date" aria-describedby="date-hint date-error"></label>
+    <label><span data-translate="endDate">End date</span><input type="date" id="end-date" aria-describedby="date-hint date-error"></label>
+    <button id="date-apply" class="filter-btn" data-translate="apply">Apply</button>
+    <p id="date-hint" class="muted" data-translate="dateHint">Inclusive dates in your local time zone. Use the same date for one day.</p>
     <p id="date-error" class="date-error" role="alert" hidden></p>
   </section>
   <p id="selection-summary" class="muted" aria-live="polite"></p>
@@ -504,7 +508,7 @@ button.src:disabled { cursor: progress; opacity: .7; }
   <p id="status" class="status" role="status" hidden></p>
   <p id="notice" class="notice" role="status" hidden></p>
   <p id="note" class="notice note" hidden></p>
-  <section id="sources" class="sources" aria-label="Sources" hidden></section>
+  <section id="sources" class="sources" aria-label="Sources" data-translate-aria-label="sources" hidden></section>
   <div id="skeleton" class="skeleton" aria-hidden="true">
     <div class="sk-tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <i class="sk-card tall"></i><i class="sk-card"></i>
@@ -524,72 +528,72 @@ button.src:disabled { cursor: progress; opacity: .7; }
           <div class="totals" id="totals"></div>
         </div>
         <div class="ov-right">
-          <header><h2 id="trend-title">Daily by provider</h2></header>
+          <header><h2 id="trend-title" data-translate="dailyProvider">Daily by provider</h2></header>
           <div id="trend"></div>
         </div>
       </div>
-      <h2 class="sub-h">Tokens by type</h2>
+      <h2 class="sub-h" data-translate="types">Tokens by type</h2>
       <div id="typebar"></div>
       <ul class="legend" id="type-legend"></ul>
     </article>
 
     <article class="card">
-      <header><h2>Daily usage</h2><p class="muted" id="daily-sub"></p></header>
+      <header><h2 data-translate="dailyUsage">Daily usage</h2><p class="muted" id="daily-sub"></p></header>
       <div id="daily"></div>
       <ul class="legend" id="daily-legend"></ul>
     </article>
 
     <div class="grid-2">
       <article class="card">
-        <header><h2>Activity</h2><span class="pill" id="peak"></span></header>
-        <p class="muted">Last 26 weeks with the selected filters, whatever the date range.</p>
+        <header><h2 data-translate="activity">Activity</h2><span class="pill" id="peak"></span></header>
+        <p class="muted" data-translate="activityHint">Last 26 weeks with the selected filters, whatever the date range.</p>
         <div id="calendar" class="scroll-x"></div>
-        <div class="scale"><span class="muted">Less</span><i class="cell q0"></i><i class="cell q1"></i><i class="cell q2"></i><i class="cell q3"></i><i class="cell q4"></i><span class="muted">More</span></div>
+        <div class="scale"><span class="muted" data-translate="less">Less</span><i class="cell q0"></i><i class="cell q1"></i><i class="cell q2"></i><i class="cell q3"></i><i class="cell q4"></i><span class="muted" data-translate="more">More</span></div>
       </article>
       <article class="card">
-        <header><h2>Rhythm</h2></header>
-        <p class="muted">When you work in the date range, by weekday and hour.</p>
+        <header><h2 data-translate="rhythm">Rhythm</h2></header>
+        <p class="muted" data-translate="rhythmHint">When you work in the date range, by weekday and hour.</p>
         <div id="punch" class="scroll-x"></div>
       </article>
     </div>
 
     <article class="card">
-      <header><h2>Ranking</h2>
-        <div class="seg" role="radiogroup" aria-label="Rank by" id="bd-mode"><button role="radio" data-mode="model" aria-checked="true">By model</button><button role="radio" data-mode="day" aria-checked="false" tabindex="-1">By day</button><button role="radio" data-mode="day-model" aria-checked="false" tabindex="-1">Date × model</button></div>
+      <header><h2 data-translate="ranking">Ranking</h2>
+        <div class="seg" role="radiogroup" aria-label="Rank by" data-translate-aria-label="rankBy" id="bd-mode"><button role="radio" data-mode="model" aria-checked="true" data-translate="byModel">By model</button><button role="radio" data-mode="day" aria-checked="false" tabindex="-1" data-translate="byDay">By day</button><button role="radio" data-mode="day-model" aria-checked="false" tabindex="-1" data-translate="dayModel">Date × model</button></div>
       </header>
-      <label class="rank-sort" for="rank-sort">Sort rows
-        <select id="rank-sort"><option value="default">Default</option><option value="date-desc">Date: newest first</option><option value="date-asc">Date: oldest first</option><option value="model-asc">Model: A–Z</option><option value="tokens-desc">Tokens: highest first</option><option value="tokens-asc">Tokens: lowest first</option></select>
+      <label class="rank-sort" for="rank-sort"><span data-translate="sort">Sort rows</span>
+        <select id="rank-sort"><option value="default" data-translate="default">Default</option><option value="date-desc" data-translate="newest">Date: newest first</option><option value="date-asc" data-translate="oldest">Date: oldest first</option><option value="model-asc" data-translate="modelAZ">Model: A–Z</option><option value="tokens-desc" data-translate="tokensDesc">Tokens: highest first</option><option value="tokens-asc" data-translate="tokensAsc">Tokens: lowest first</option></select>
       </label>
       <p id="rank-note" class="muted"></p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Usage ranking, scroll sideways for more columns"><table class="bd" id="breakdown"></table></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Usage ranking, scroll sideways for more columns" data-translate-aria-label="rankRegion"><table class="bd" id="breakdown"></table></div>
     </article>
 
     <div class="grid-2">
       <article class="card">
-        <header><h2>Token mix</h2></header>
+        <header><h2 data-translate="tokenMix">Token mix</h2></header>
         <div class="mix"><div id="donut"></div><ul class="legend legend-col" id="mix-legend"></ul></div>
       </article>
       <article class="card">
-        <header><h2>Projects</h2></header>
+        <header><h2 data-translate="projects">Projects</h2></header>
         <div id="projects"></div>
       </article>
     </div>
 
-    <p class="footnote muted">Read from Claude Code and Codex transcripts and the local OpenCode database on this machine, including Orca's account homes, and the folders and SSH hosts in Settings. Account histories are combined. No usage data is sent anywhere. Cost is an estimate at list API prices.</p>
+    <p class="footnote muted" data-translate="usageFoot">Read from Claude Code and Codex transcripts and the local OpenCode database on this machine, including Orca's account homes, and the folders and SSH hosts in Settings. Account histories are combined. No usage data is sent anywhere. Cost is an estimate at list API prices.</p>
   </section>
-  <section id="bd" aria-label="Breakdown" hidden>
+  <section id="bd" aria-label="Breakdown" data-translate-aria-label="breakdown" hidden>
     <p id="bd-status" class="status" role="status" hidden></p>
-    <button id="bd-stale" class="stale" hidden>New usage since this view · Update</button>
+    <button id="bd-stale" class="stale" hidden data-translate="breakdownUpdate">New usage since this view · Update</button>
     <div id="bd-body" hidden>
       <article class="card" id="bd-head"></article>
       <article class="card">
-        <header><h2>Where it went</h2><span class="muted small">Projects › folders › files, commands and tools</span></header>
-        <nav class="crumbs" id="bd-crumbs" aria-label="Location"></nav>
+        <header><h2 data-translate="where">Where it went</h2><span class="muted small" data-translate="pathTrail">Projects › folders › files, commands and tools</span></header>
+        <nav class="crumbs" id="bd-crumbs" aria-label="Location" data-translate-aria-label="location"></nav>
         <div id="bd-tree"></div>
       </article>
       <section aria-labelledby="bd-find-title" class="findings-wrap">
-        <h2 id="bd-find-title">Patterns worth a look</h2>
-        <p class="muted small">Each card is one pattern and what it cost. They overlap, so they don't add up. Explain gives you a prompt for your own agent to find the cause.</p>
+        <h2 id="bd-find-title" data-translate="patterns">Patterns worth a look</h2>
+        <p class="muted small" data-translate="patternsHint">Each card is one pattern and what it cost. They overlap, so they don't add up. Explain gives you a prompt for your own agent to find the cause.</p>
         <div class="findings" id="bd-findings"></div>
       </section>
       <article class="card" id="bd-not" hidden></article>
@@ -597,25 +601,768 @@ button.src:disabled { cursor: progress; opacity: .7; }
     </div>
   </section>
 
-  <section id="prices" class="prices" aria-label="Prices" hidden></section>
+  <section id="prices" class="prices" aria-label="Prices" data-translate-aria-label="prices" hidden></section>
 
   <dialog id="sync-dlg" aria-labelledby="sync-title">
-    <header><h2 id="sync-title">Sync prices</h2><button class="icon-btn" data-close aria-label="Close">✕</button></header>
-    <p class="muted small">Fetches public price lists from LiteLLM and models.dev. Nothing about your usage is sent. Only the rows you tick are applied, and Undo puts the previous prices back.</p>
+    <header><h2 id="sync-title" data-translate="syncPrices">Sync prices</h2><button class="icon-btn" data-close aria-label="Close" data-translate-aria-label="close">✕</button></header>
+    <p class="muted small" data-translate="syncHint">Fetches public price lists from LiteLLM and models.dev. Nothing about your usage is sent. Only the rows you tick are applied, and Undo puts the previous prices back.</p>
     <div id="sync-body" class="dlg-body"></div>
-    <footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="sync-apply" disabled>Apply ticked</button></footer>
+    <footer><button class="btn" data-close data-translate="cancel">Cancel</button><button class="btn primary" id="sync-apply" disabled data-translate="applyChecked">Apply ticked</button></footer>
   </dialog>
 
   <dialog id="explain-dlg" aria-labelledby="explain-title">
-    <header><h2 id="explain-title">Explain this pattern</h2><button class="icon-btn" data-close aria-label="Close">✕</button></header>
-    <p class="muted small">This prompt contains the pattern category, token count, session count and estimated cost. Copy it to ask an agent for general advice.</p>
-    <textarea id="explain-text" readonly rows="12" spellcheck="false" aria-label="Prompt"></textarea>
-    <footer><span class="muted small" id="explain-size"></span><button class="btn" data-close>Close</button><button class="btn primary" id="explain-copy">Copy prompt</button></footer>
+    <header><h2 id="explain-title" data-translate="explainTitle">Explain this pattern</h2><button class="icon-btn" data-close aria-label="Close" data-translate-aria-label="close">✕</button></header>
+    <p class="muted small" data-translate="explainHint">This prompt contains the pattern category, token count, session count and estimated cost. Copy it to ask an agent for general advice.</p>
+    <textarea id="explain-text" readonly rows="12" spellcheck="false" aria-label="Prompt" data-translate-aria-label="prompt"></textarea>
+    <footer><span class="muted small" id="explain-size"></span><button class="btn" data-close data-translate="close">Close</button><button class="btn primary" id="explain-copy" data-translate="copyPrompt" disabled>Copy prompt</button></footer>
   </dialog>
   <div id="tip" class="tip" role="tooltip" hidden></div>
 </main>
 <script>;(() => {
 'use strict'
+// src/core/i18n.mjs
+const USAGE_LANGUAGES = Object.freeze({
+  "en": {
+    "loading": "Reading your Claude Code, Codex and OpenCode usage…",
+    "filters": "Filters",
+    "view": "View",
+    "usage": "Usage",
+    "breakdown": "Breakdown",
+    "range": "Range",
+    "today": "Today",
+    "range7": "7d",
+    "range30": "30d",
+    "range90": "90d",
+    "all": "All",
+    "custom": "Custom",
+    "measure": "Measure",
+    "tokens": "Tokens",
+    "cost": "Cost",
+    "sessions": "Sessions",
+    "allSessions": "All sessions",
+    "allSources": "Everything on the sources below",
+    "worktreeOnly": "Orca worktrees only",
+    "worktreeHint": "Sessions that ran inside a worktree",
+    "provider": "Provider",
+    "models": "Models",
+    "searchModels": "Search models",
+    "searchPlaceholder": "Search models…",
+    "allModels": "All models",
+    "machine": "Machine",
+    "includeCache": "Include cache tokens",
+    "resetFilters": "Reset filters",
+    "done": "Done",
+    "activeFilters": "Active filters",
+    "rescan": "Rescan transcripts",
+    "customRange": "Custom date range",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "apply": "Apply",
+    "dateHint": "Inclusive dates in your local time zone. Use the same date for one day.",
+    "sources": "Sources",
+    "dailyProvider": "Daily by provider",
+    "types": "Tokens by type",
+    "dailyUsage": "Daily usage",
+    "activity": "Activity",
+    "activityHint": "Last 26 weeks with the selected filters, whatever the date range.",
+    "less": "Less",
+    "more": "More",
+    "rhythm": "Rhythm",
+    "rhythmHint": "When you work in the date range, by weekday and hour.",
+    "ranking": "Ranking",
+    "rankBy": "Rank by",
+    "byModel": "By model",
+    "byDay": "By day",
+    "dayModel": "Date × model",
+    "sort": "Sort rows",
+    "default": "Default",
+    "newest": "Date: newest first",
+    "oldest": "Date: oldest first",
+    "modelAZ": "Model: A–Z",
+    "tokensDesc": "Tokens: highest first",
+    "tokensAsc": "Tokens: lowest first",
+    "rankRegion": "Usage ranking, scroll sideways for more columns",
+    "tokenMix": "Token mix",
+    "projects": "Projects",
+    "usageFoot": "Read from Claude Code and Codex transcripts and the local OpenCode database on this machine, including Orca's account homes, and the folders and SSH hosts in Settings. Account histories are combined. No usage data is sent anywhere. Cost is an estimate at list API prices.",
+    "breakdownUpdate": "New usage since this view · Update",
+    "where": "Where it went",
+    "pathTrail": "Projects › folders › files, commands and tools",
+    "location": "Location",
+    "patterns": "Patterns worth a look",
+    "patternsHint": "Each card is one pattern and what it cost. They overlap, so they don't add up. Explain gives you a prompt for your own agent to find the cause.",
+    "prices": "Prices",
+    "syncPrices": "Sync prices",
+    "close": "Close",
+    "syncHint": "Fetches public price lists from LiteLLM and models.dev. Nothing about your usage is sent. Only the rows you tick are applied, and Undo puts the previous prices back.",
+    "cancel": "Cancel",
+    "applyChecked": "Apply ticked",
+    "explainTitle": "Explain this pattern",
+    "explainHint": "This prompt contains the pattern category, token count, session count and estimated cost. Copy it to ask an agent for general advice.",
+    "prompt": "Prompt",
+    "copyPrompt": "Copy prompt",
+    "language": "Interface language",
+    "saveLanguageError": "Could not save the interface language.",
+    "statusToday": "{{total}} today",
+    "statusTip": "Today: {{total}} tokens · {{cost}} est. · {{hit}}. Click to show or hide the sidebar.",
+    "statusHits": "{{rate}} cache hits",
+    "statusNoCache": "no cache use yet",
+    "cache": "Cache",
+    "cacheRead": "Cache read",
+    "cacheWrite": "Cache write",
+    "uncached": "Uncached input",
+    "cacheHitRate": "Hit rate",
+    "reuse": "Reuse",
+    "allProviders": "All providers",
+    "allMachines": "All machines",
+    "localTime": "local time",
+    "estimatedCost": "Estimated cost",
+    "sessionTurns": "Sessions / turns",
+    "processed": "Processed tokens",
+    "unpriced": "unpriced",
+    "day": "Day",
+    "model": "Model",
+    "noHost": "Orca host is not available.",
+    "loadError": "Couldn't load usage: {{error}}",
+    "updated": "Updated {{time}}",
+    "tokensTotal": "Tokens: {{total}}",
+    "refreshed": "Refreshed. {{total}} tokens in range.",
+    "noUsage": "No recorded usage matches these dates and filters. Try another range, choose All models, or reset the filters.",
+    "estimated": "Est. cost",
+    "someUnpriced": "some models unpriced",
+    "listPrices": "at API list prices",
+    "dayCost": "Estimated cost by day, at API list prices.",
+    "dayAll": "Input, output, cache read and cache write by day.",
+    "dayUncached": "Input and output by day (cache tokens left out of every total).",
+    "costProvider": "Daily cost by provider",
+    "tokensProvider": "Daily tokens by provider",
+    "cacheSavings": "Cache savings",
+    "costUnpriced": "cost unpriced",
+    "total": "Total",
+    "scanBreakdown": "Splitting your usage by file, command and tool… The first run reads the transcripts in this range and takes a few seconds.",
+    "pricesPrevious": "Previous prices restored.",
+    "pricesBundled": "Bundled prices restored.",
+    "pricesFetch": "Fetching LiteLLM and models.dev…",
+    "copied": "Copied",
+    "copyKeys": "Press Ctrl+C to copy",
+    "olderPricing": "Prices now come from a per-model catalog with tiers and 1-hour cache writes, so some costs differ from earlier versions.",
+    "gotIt": "Got it",
+    "rankedModel": "Ranked models",
+    "rankedDay": "Ranked days",
+    "rankedDateModel": "Date × model",
+    "source": "Source: {{name}}",
+    "bdReading": "Reading transcripts… {{done}} of {{total}} files. This view updates when it's done.",
+    "bdFailed": "Couldn't build the breakdown: {{error}}",
+    "pricesFailed": "Couldn't change prices: {{error}}",
+    "pricesFetchFailed": "Couldn't fetch prices: {{error}}",
+    "sessionsTurns": "Sessions: {{sessions}} · Turns: {{turns}}",
+    "sessionsCount": "Sessions: {{count}}",
+    "breakdownPeak": "Best: {{day}} · {{total}}",
+    "estInline": "Tokens · {{cost}} est.",
+    "tokensShare": "{{percent}} of tokens",
+    "countPrices": "Price updates applied: {{count}}.",
+    "promptTokens": "≈ {{total}} prompt tokens",
+    "input": "Input",
+    "output": "Output",
+    "emptyChart": "No usage yet",
+    "dailyActivityCalendar": "Daily activity calendar",
+    "activityByWeekdayAndHour": "Activity by weekday and hour",
+    "usageByWeekdayAndHour": "Usage by weekday and hour",
+    "tokenShareLabel": "Share",
+    "usageByProject": "Usage by project",
+    "trend": "Trend",
+    "dailyTrendByProvider": "Daily trend by provider",
+    "bucketStart": "Session start",
+    "systemPromptToolDefinitionsAndMemoryFilesLoadedBeforeYourFirstMess": "System prompt, tool definitions and memory files loaded before your first message.",
+    "bucketTools": "Tool results",
+    "fileReadsCommandOutputAndOtherToolResultsPaidForAgainOnEveryTurnTh": "File reads, command output and other tool results, paid for again on every turn they stay in context.",
+    "bucketMessages": "Your messages",
+    "whatYouTypedKeptInContext": "What you typed, kept in context.",
+    "bucketInjected": "Injected context",
+    "remindersAttachmentsAndHookOutputTheHarnessAddsToTheConversation": "Reminders, attachments and hook output the harness adds to the conversation.",
+    "bucketReplies": "Earlier replies",
+    "theModelSOwnEarlierAnswersReReadOnEveryTurn": "The model's own earlier answers, re-read on every turn.",
+    "bucketCompaction": "Compaction summaries",
+    "summariesWrittenWhenALongSessionWasCompacted": "Summaries written when a long session was compacted.",
+    "bucketRebuilds": "Cache rebuilds",
+    "contextWrittenToTheCacheAgainAfterItExpiredAfterAModelSwitchOrAfte": "Context written to the cache again after it expired, after a model switch, or after compaction.",
+    "tokensTheModelWroteAnswersToolCallsAndThinking": "Tokens the model wrote: answers, tool calls and thinking.",
+    "bucketUnattributed": "Unattributed",
+    "contextGrowthTheTranscriptDoesnTExplain": "Context growth the transcript doesn't explain.",
+    "reasonSSH": "On SSH hosts",
+    "breakdownReadsTranscriptsOnThisMachineOnlySshUsageStillCountsInThe": "Breakdown reads transcripts on this machine only. SSH usage still counts in the total.",
+    "reasonOpenCode": "OpenCode sessions",
+    "breakdownReadsClaudeCodeAndCodexTranscriptsOpencodeUsageStillCount": "Breakdown reads Claude Code and Codex transcripts. OpenCode usage still counts in the total.",
+    "reasonZstd": "Compressed Codex files",
+    "reasonZstdHint": "This Orca's Node.js can't read .zst files. Updating Orca fixes it.",
+    "reasonSize": "Files too large",
+    "compressedTranscriptsOver64MbAreSkipped": "Compressed transcripts over 64 MB are skipped.",
+    "reasonParse": "Files that couldn't be read",
+    "seeTheThisMachineStatusAboveForWhichFilesFailed": "See the This machine status above for which files failed.",
+    "reasonDetail": "No transcript detail",
+    "usageWhoseTranscriptLinesAreGoneOrTrimmedSoItCanBeCountedButNotSpl": "Usage whose transcript lines are gone or trimmed, so it can be counted but not split.",
+    "reasonPrice": "Unpriced models",
+    "addTheirPricesInPriceOverridesJsonSeeTheReadme": "Add their prices in price-overrides.json (see the README).",
+    "largeToolResultKeptInContext": "Large tool result kept in context",
+    "outputFromThisTargetStayedInContextAndWasPaidForOnLaterTurns": "Output from this target stayed in context and was paid for on later turns.",
+    "sameFileReadAgain": "Same file read again",
+    "thisFileWasReadAgainWithNoEditInBetween": "This file was read again with no edit in between.",
+    "cacheExpiredAfterABreak": "Cache expired after a break",
+    "afterAPauseLongerThanTheCacheLifetimeTheWholeContextWasWrittenToTh": "After a pause longer than the cache lifetime, the whole context was written to the cache again.",
+    "syncAgree": "Both agree",
+    "syncDisagree": "Sources disagree",
+    "syncSingle": "One source only",
+    "syncFlagged": "Check this",
+    "syncNew": "New model",
+    "syncRemoved": "No source lists it",
+    "syncOverridden": "Set in your overrides file",
+    "cacheWrite5Min": "Cache write (5 min)",
+    "cacheWrite1H": "Cache write (1 h)",
+    "fullBreakdown": "All of it broken down",
+    "spendByBucket": "Spend by bucket",
+    "spent": "Spent",
+    "otherGroup": "(other)",
+    "cacheRebuiltAfterABreak": "Cache rebuilt after a break",
+    "cacheRebuiltAfterAModelSwitch": "Cache rebuilt after a model switch",
+    "cacheRebuiltAfterCompaction": "Cache rebuilt after compaction",
+    "otherCacheRewrites": "Other cache rewrites",
+    "allProjects": "All projects",
+    "nothingAnalysedHereInThisRange": "Nothing analysed here in this range.",
+    "noPatterns": "No pattern above $1 in this range.",
+    "unknown": "Unknown",
+    "patternCost": "Cost of this pattern",
+    "explain": "Explain…",
+    "notAnalysed": "Not analysed",
+    "syncPricesAction": "Sync prices…",
+    "undo": "Undo",
+    "resetToBundled": "Reset to bundled",
+    "failed": "failed",
+    "remove": "Remove",
+    "unitPrice": "Price per 1M tokens",
+    "now": "Now",
+    "new": "New",
+    "file": "file",
+    "command": "command",
+    "subagent": "subagent",
+    "web": "web",
+    "tool": "tool",
+    "message": "message",
+    "injected": "injected",
+    "summary": "summary",
+    "sourceLocal": "This machine",
+    "sourceFolder": "Folder",
+    "sourceEnv": "Env root",
+    "sourceOrca": "Orca root",
+    "sourceDefault": "Default",
+    "sourceTranscripts": "Transcripts",
+    "sourceRoot": "root",
+    "sourceNoDb": "no database",
+    "sourceNoTranscripts": "no transcripts",
+    "sourceIdle": "sync on demand",
+    "sourceReady": "Ready to sync",
+    "sourceOff": "turned off",
+    "sourceUpdated": "Up to date",
+    "sourceWarning": "Warning",
+    "sourceError": "Error",
+    "sourceFetching": "connecting…",
+    "sourceFailed": "failed",
+    "sourceCheck": "check settings",
+    "sourceLoading": "Loading…",
+    "sourceTurns": "{{count}} turns",
+    "sourceFiles": "{{count}} files",
+    "sourceScanned": "scanned in {{ms}} ms",
+    "sourceLatest": "Latest recorded usage: {{at}}",
+    "sourceSsh": "Sync {{label}} over SSH",
+    "sourceExclude": "Click to leave this folder out",
+    "sourceInclude": "Click to count this folder again",
+    "sourceSyncFailed": "Couldn't sync SSH source: {{error}}",
+    "sourceToggleFailed": "Couldn't change the folder: {{error}}",
+    "dateLocalHint": "Inclusive local dates ({{zone}}). Use the same date for one day.",
+    "allHistory": "All history",
+    "includesCache": "Includes cache tokens",
+    "excludesCache": "Excludes cache tokens",
+    "combined": "all accounts combined",
+    "inOut": "{{input}} in · {{output}} out",
+    "longest": "longest {{days}}",
+    "streak": "Streak",
+    "days_one": "{{count}} day",
+    "days_few": "{{count}} days",
+    "days_many": "{{count}} days",
+    "days_other": "{{count}} days",
+    "date": "Date",
+    "rank": "Rank",
+    "rankNoUsage": "No recorded usage matches these dates and filters.",
+    "tierWhole": "Rates for prompts over {{size}}k",
+    "tierField": "{{field}}, prompts over {{size}}k",
+    "partialBreakdown": "{{analysed}} broken down · {{remaining}} not analysed (below)",
+    "moreNodes": "+ {{count}} more · {{cost}}",
+    "lastSeen": "last seen {{date}}",
+    "listedModels": "Models: {{models}}.",
+    "turns_one": "{{count}} turn",
+    "turns_other": "{{count}} turns",
+    "findingsSessions_one": "{{count}} session",
+    "findingsSessions_other": "{{count}} sessions",
+    "legendEstimated": "≈ estimated split ({{share}} of the analysed cost)",
+    "legendUnpriced": "+ some models unpriced",
+    "legendUnknown": "— can’t be measured",
+    "legendDeduped": "{{cost}} of repeated history from resumed sessions left out",
+    "legendExplain": "{{cost}} from Explain sessions, not in findings",
+    "priceSynced": "Prices: synced {{date}}",
+    "priceSyncedFrom": "Prices: synced {{date}} from {{sources}}",
+    "priceBundled": "Prices: bundled {{date}}",
+    "priceOverrides": "+ your overrides ({{counts}})",
+    "priceModels_one": "{{count}} model",
+    "priceModels_other": "{{count}} models",
+    "priceAliases_one": "{{count}} alias",
+    "priceAliases_other": "{{count}} aliases",
+    "priceOverrideProblems": "Overrides file: {{problems}}",
+    "syncSourcePrices": "{{count}} prices for your models",
+    "syncImpact": "Last 30 days: {{before}} now → {{after}} with the pre-ticked changes.",
+    "syncApplyRow": "Apply {{model}} {{field}}",
+    "syncAllMatch": "Your prices match the sources for every model you use.",
+    "syncMatches_one": "{{count}} more price matches what you use now and is not listed.",
+    "syncMatches_other": "{{count}} more prices match what you use now and are not listed.",
+    "syncFlaggedHint": "“Check this” means a change of 10× or more, a zero price on a paid model, or a per-token price this plugin doesn’t know yet. These are never pre-ticked.",
+    "syncStale": "Prices changed since this sync. Sync again.",
+    "syncApplyFailed": "Couldn't apply: {{error}}",
+    "explainBuilding": "Building the prompt…",
+    "explainFailed": "Couldn't build the prompt: {{error}}",
+    "cacheRecorded": "As recorded, whether or not totals include cache tokens",
+    "cacheHitFormula": "read ÷ (read + write + uncached)",
+    "cacheReuseFormula": "read ÷ (read + uncached)",
+    "cacheAria": "Cache hit rate {{hit}}, reuse {{reuse}}",
+    "cacheSub": "{{reuse}} reuse · {{written}} written",
+    "selectedModels": "Models: {{models}}",
+    "noModelsSelected": "No models selected",
+    "noCacheTokens": "No cache tokens",
+    "removeFilter": "Remove filter: {{label}}",
+    "activeFilterCount": "Filters, {{count}} active",
+    "never": "never",
+    "justNow": "just now",
+    "minutesAgo": "{{count}} min ago",
+    "hoursAgo": "{{count}} h ago",
+    "daysAgo": "{{count}} d ago",
+    "localSources_one": "{{count}} local source",
+    "localSources_other": "{{count}} local sources",
+    "disabledSources": "{{count}} off",
+    "sourceWarnings_one": "{{count}} warning",
+    "sourceWarnings_other": "{{count}} warnings",
+    "sourcesHint": "Click a folder to leave it out. Add folders or SSH hosts in Settings → Plugins → Usage Insights.",
+    "scopeFallback": "{{error}} Showing all usage instead.",
+    "noMatchingModels": "No matching models.",
+    "invalidDates": "Pick a start date on or after {{minimum}} and an end date no later than today, with the start on or before the end.",
+    "sourceEnabled": "Folder counted again.",
+    "sourceDisabled": "Folder left out.",
+    "rankNoteExact": "Exact token counts as recorded. {{cache}}.",
+    "rankNoteHover": "{{cache}}. Hover a token count for its exact value.",
+    "rankCacheIncluded": "Total includes cache tokens",
+    "rankCacheExcluded": "Total excludes cache tokens",
+    "hourAxis": "{{hour}}h",
+    "explainIntro": "Help me reduce token usage from this anonymized Usage Insights summary.",
+    "explainUnclassified": "Unclassified usage pattern",
+    "explainPattern": "Pattern: {{title}}",
+    "explainSummaryTokens": "Tokens: {{count}}",
+    "explainSummarySessions": "Sessions: {{count}}",
+    "explainSummaryCost": "Cost at API list prices: {{cost}}",
+    "explainOnlyMetrics": "Use only these metrics. Answer from this summary without opening files, running tools, or making changes.",
+    "explainLimits": "Suggest ways to limit tool output, such as narrower searches and bounded result sizes.",
+    "explainRetain": "Suggest ways to retain relevant context so the same material need not be read again.",
+    "explainCacheTitle": "Prompt cache expired after a break",
+    "explainRepeatTitle": "Same file read again without an edit",
+    "explainCacheAdvice": "Explain when shorter contexts, a new session, or a longer cache lifetime could reduce costs.",
+    "explainGeneral": "Suggest general ways to reduce token usage.",
+    "explainDistinguish": "Distinguish likely causes from what can be inferred from aggregate metrics."
+  },
+  "ru": {
+    "loading": "Читаем данные использования Claude Code, Codex и OpenCode…",
+    "filters": "Фильтры",
+    "view": "Представление",
+    "usage": "Использование",
+    "breakdown": "Детализация",
+    "range": "Период",
+    "today": "Сегодня",
+    "range7": "7 дн.",
+    "range30": "30 дн.",
+    "range90": "90 дн.",
+    "all": "Всё",
+    "custom": "Другой период",
+    "measure": "Показатель",
+    "tokens": "Токены",
+    "cost": "Стоимость",
+    "sessions": "Сессии",
+    "allSessions": "Все сессии",
+    "allSources": "Все сессии из выбранных источников",
+    "worktreeOnly": "Только рабочие деревья Orca",
+    "worktreeHint": "Сессии в рабочих деревьях Git",
+    "provider": "Поставщик",
+    "models": "Модели",
+    "searchModels": "Поиск моделей",
+    "searchPlaceholder": "Поиск моделей…",
+    "allModels": "Все модели",
+    "machine": "Компьютер",
+    "includeCache": "Учитывать кэшированные токены",
+    "resetFilters": "Сбросить фильтры",
+    "done": "Готово",
+    "activeFilters": "Активные фильтры",
+    "rescan": "Обновить данные из журналов",
+    "customRange": "Произвольный период",
+    "startDate": "Дата начала",
+    "endDate": "Дата окончания",
+    "apply": "Применить",
+    "dateHint": "Границы периода включены. Даты указаны в местном часовом поясе. Для одного дня укажите одинаковые даты.",
+    "sources": "Источники",
+    "dailyProvider": "По дням и поставщикам",
+    "types": "Токены по типам",
+    "dailyUsage": "Использование по дням",
+    "activity": "Активность",
+    "activityHint": "Последние 26 недель с учётом фильтров независимо от выбранного периода.",
+    "less": "Меньше",
+    "more": "Больше",
+    "rhythm": "Активность по часам",
+    "rhythmHint": "Использование за выбранный период по дням недели и часам.",
+    "ranking": "Рейтинг",
+    "rankBy": "Группировать",
+    "byModel": "По модели",
+    "byDay": "По дням",
+    "dayModel": "Дата × модель",
+    "sort": "Сортировка строк",
+    "default": "По умолчанию",
+    "newest": "Сначала новые даты",
+    "oldest": "Сначала старые даты",
+    "modelAZ": "Модель: по алфавиту",
+    "tokensDesc": "Токены: по убыванию",
+    "tokensAsc": "Токены: по возрастанию",
+    "rankRegion": "Рейтинг использования. Прокрутите таблицу, чтобы увидеть остальные столбцы.",
+    "tokenMix": "Распределение токенов",
+    "projects": "Проекты",
+    "usageFoot": "Источник данных — журналы Claude Code и Codex, локальная база OpenCode, каталоги учётных записей Orca и выбранные папки и SSH-узлы. Истории учётных записей объединяются. Данные об использовании остаются у вас. Стоимость рассчитана по опубликованным ценам API.",
+    "breakdownUpdate": "Появились новые данные · Обновить",
+    "where": "На что потрачены ресурсы",
+    "pathTrail": "Проекты › папки › файлы, команды и инструменты",
+    "location": "Расположение",
+    "patterns": "Что стоит проверить",
+    "patternsHint": "На каждой карточке показаны закономерность и её стоимость. Категории пересекаются. Действие «Объяснить» подготовит запрос, с которым агент поможет понять причину.",
+    "prices": "Цены",
+    "syncPrices": "Синхронизировать цены",
+    "close": "Закрыть",
+    "syncHint": "Загружает публичные прайс-листы LiteLLM и models.dev. Данные об использовании не передаются. Применяются только выделенные строки. Отмена вернёт предыдущие цены.",
+    "cancel": "Отмена",
+    "applyChecked": "Применить выбранное",
+    "explainTitle": "Объяснить закономерность",
+    "explainHint": "Запрос содержит категорию, число токенов и сессий и оценочную стоимость. Скопируйте его, чтобы обратиться к агенту за советом.",
+    "prompt": "Промпт",
+    "copyPrompt": "Скопировать промпт",
+    "language": "Язык интерфейса",
+    "saveLanguageError": "Не удалось сохранить язык интерфейса.",
+    "statusToday": "Сегодня: {{total}}",
+    "statusTip": "Токены за сегодня: {{total}} · Оценочная стоимость: {{cost}} · {{hit}}. Нажмите, чтобы открыть или скрыть панель.",
+    "statusHits": "Попадания в кэш: {{rate}}",
+    "statusNoCache": "Кэш пока не использовался",
+    "cache": "Кэш",
+    "cacheRead": "Чтение из кэша",
+    "cacheWrite": "Запись в кэш",
+    "uncached": "Входные токены без кэша",
+    "cacheHitRate": "Доля попаданий",
+    "reuse": "Повторное использование",
+    "allProviders": "Все поставщики",
+    "allMachines": "Все компьютеры",
+    "localTime": "местное время",
+    "estimatedCost": "Оценочная стоимость",
+    "sessionTurns": "Сессии / ходы",
+    "processed": "Обработанные токены",
+    "unpriced": "без цены",
+    "day": "День",
+    "model": "Модель",
+    "noHost": "Хост Orca недоступен.",
+    "loadError": "Не удалось загрузить статистику: {{error}}",
+    "updated": "Обновлено: {{time}}",
+    "tokensTotal": "Токенов: {{total}}",
+    "refreshed": "Данные обновлены. Токенов за период: {{total}}.",
+    "noUsage": "Нет данных за указанный период с выбранными фильтрами. Измените период, выберите все модели или сбросьте фильтры.",
+    "estimated": "Оценочная стоимость",
+    "someUnpriced": "цены некоторых моделей неизвестны",
+    "listPrices": "по опубликованным ценам API",
+    "dayCost": "Оценочная стоимость по дням по опубликованным ценам API.",
+    "dayAll": "Входные и выходные токены, чтение из кэша и запись в кэш по дням.",
+    "dayUncached": "Входные и выходные токены по дням. Кэшированные токены исключены из итогов.",
+    "costProvider": "Стоимость по дням и поставщикам",
+    "tokensProvider": "Токены по дням и поставщикам",
+    "cacheSavings": "Экономия благодаря кэшу",
+    "costUnpriced": "цена неизвестна",
+    "total": "Всего",
+    "scanBreakdown": "Группируем данные по файлам, командам и инструментам… Первое чтение журналов за указанный период может занять несколько секунд.",
+    "pricesPrevious": "Предыдущие цены восстановлены.",
+    "pricesBundled": "Встроенные цены восстановлены.",
+    "pricesFetch": "Загружаем цены LiteLLM и models.dev…",
+    "copied": "Скопировано",
+    "copyKeys": "Нажмите Ctrl+C для копирования",
+    "olderPricing": "Цены берутся из каталога, который учитывает ценовые уровни и запись в кэш на час. Поэтому часть оценок отличается от предыдущих версий.",
+    "gotIt": "Понятно",
+    "rankedModel": "Рейтинг моделей",
+    "rankedDay": "Рейтинг дней",
+    "rankedDateModel": "Дата × модель",
+    "source": "Источник: {{name}}",
+    "bdReading": "Читаем журналы… Обработано {{done}} из {{total}} файлов. По завершении представление обновится.",
+    "bdFailed": "Не удалось построить детализацию: {{error}}",
+    "pricesFailed": "Не удалось изменить цены: {{error}}",
+    "pricesFetchFailed": "Не удалось загрузить цены: {{error}}",
+    "sessionsTurns": "Сессий: {{sessions}} · Ходов: {{turns}}",
+    "sessionsCount": "Сессий: {{count}}",
+    "breakdownPeak": "Максимум: {{day}} · {{total}}",
+    "estInline": "Токены · Оценка: {{cost}}",
+    "tokensShare": "{{percent}} токенов",
+    "countPrices": "Применено обновлений цен: {{count}}.",
+    "promptTokens": "≈ {{total}} токенов промпта",
+    "input": "Входные токены",
+    "output": "Выходные токены",
+    "emptyChart": "Данных пока нет",
+    "dailyActivityCalendar": "Календарь активности",
+    "activityByWeekdayAndHour": "Активность по дням недели и часам",
+    "usageByWeekdayAndHour": "Использование по дням недели и часам",
+    "tokenShareLabel": "Доля",
+    "usageByProject": "Использование по проектам",
+    "trend": "Динамика",
+    "dailyTrendByProvider": "Динамика по поставщикам",
+    "bucketStart": "Начало сессии",
+    "systemPromptToolDefinitionsAndMemoryFilesLoadedBeforeYourFirstMess": "Системный промпт, описания инструментов и файлы памяти, загруженные до первого сообщения.",
+    "bucketTools": "Результаты инструментов",
+    "fileReadsCommandOutputAndOtherToolResultsPaidForAgainOnEveryTurnTh": "Прочитанные файлы, вывод команд и другие результаты, которые учитываются на каждом ходе, пока остаются в контексте.",
+    "bucketMessages": "Ваши сообщения",
+    "whatYouTypedKeptInContext": "Ваши сообщения в контексте.",
+    "bucketInjected": "Дополнительный контекст",
+    "remindersAttachmentsAndHookOutputTheHarnessAddsToTheConversation": "Напоминания, вложения и вывод хуков, добавленные средой агента.",
+    "bucketReplies": "Предыдущие ответы",
+    "theModelSOwnEarlierAnswersReReadOnEveryTurn": "Предыдущие ответы модели, которые учитываются на каждом ходе.",
+    "bucketCompaction": "Сводки при сжатии контекста",
+    "summariesWrittenWhenALongSessionWasCompacted": "Сводки, созданные при сжатии контекста длинной сессии.",
+    "bucketRebuilds": "Повторная запись кэша",
+    "contextWrittenToTheCacheAgainAfterItExpiredAfterAModelSwitchOrAfte": "Контекст, повторно записанный в кэш после истечения срока хранения, смены модели или сжатия.",
+    "tokensTheModelWroteAnswersToolCallsAndThinking": "Токены ответов, вызовов инструментов и рассуждений модели.",
+    "bucketUnattributed": "Без категории",
+    "contextGrowthTheTranscriptDoesnTExplain": "Увеличение контекста, причина которого не указана в журнале.",
+    "reasonSSH": "На SSH-узлах",
+    "breakdownReadsTranscriptsOnThisMachineOnlySshUsageStillCountsInThe": "Детализация читает журналы на этом компьютере. Данные SSH-узлов учитываются в общем итоге.",
+    "reasonOpenCode": "Сессии OpenCode",
+    "breakdownReadsClaudeCodeAndCodexTranscriptsOpencodeUsageStillCount": "Детализация читает журналы Claude Code и Codex. Данные OpenCode учитываются в общем итоге.",
+    "reasonZstd": "Сжатые файлы Codex",
+    "reasonZstdHint": "Node.js этой версии Orca не читает файлы .zst. Обновите Orca.",
+    "reasonSize": "Слишком большие файлы",
+    "compressedTranscriptsOver64MbAreSkipped": "Сжатые журналы размером более 64 МБ пропускаются.",
+    "reasonParse": "Файлы с ошибками чтения",
+    "seeTheThisMachineStatusAboveForWhichFilesFailed": "Список ошибок чтения находится в состоянии источника «Этот компьютер».",
+    "reasonDetail": "Нет детализации журнала",
+    "usageWhoseTranscriptLinesAreGoneOrTrimmedSoItCanBeCountedButNotSpl": "Расходы учтены в сумме. Для детализации нужные строки журнала отсутствуют или усечены.",
+    "reasonPrice": "Модели без цены",
+    "addTheirPricesInPriceOverridesJsonSeeTheReadme": "Добавьте цены в price-overrides.json по инструкции в README.",
+    "largeToolResultKeptInContext": "Большой результат инструмента в контексте",
+    "outputFromThisTargetStayedInContextAndWasPaidForOnLaterTurns": "Этот вывод оставался в контексте и учитывался в стоимости следующих ходов.",
+    "sameFileReadAgain": "Повторное чтение файла",
+    "thisFileWasReadAgainWithNoEditInBetween": "Файл прочитан повторно без промежуточных изменений.",
+    "cacheExpiredAfterABreak": "Кэш устарел после перерыва",
+    "afterAPauseLongerThanTheCacheLifetimeTheWholeContextWasWrittenToTh": "После паузы, превышающей срок хранения кэша, контекст записан в кэш заново.",
+    "syncAgree": "Источники совпадают",
+    "syncDisagree": "Источники расходятся",
+    "syncSingle": "Только один источник",
+    "syncFlagged": "Проверьте значение",
+    "syncNew": "Новая модель",
+    "syncRemoved": "Нет в источниках",
+    "syncOverridden": "Задано в файле переопределений",
+    "cacheWrite5Min": "Запись в кэш (5 мин)",
+    "cacheWrite1H": "Запись в кэш (1 ч)",
+    "fullBreakdown": "Все данные детализированы",
+    "spendByBucket": "Стоимость по категориям",
+    "spent": "Общие затраты",
+    "otherGroup": "(прочее)",
+    "cacheRebuiltAfterABreak": "Перезапись кэша после перерыва",
+    "cacheRebuiltAfterAModelSwitch": "Перезапись кэша после смены модели",
+    "cacheRebuiltAfterCompaction": "Перезапись кэша после сжатия",
+    "otherCacheRewrites": "Прочие перезаписи кэша",
+    "allProjects": "Все проекты",
+    "nothingAnalysedHereInThisRange": "За выбранный период детализация недоступна.",
+    "noPatterns": "За выбранный период нет закономерностей дороже 1 USD.",
+    "unknown": "Неизвестно",
+    "patternCost": "Стоимость закономерности",
+    "explain": "Объяснить…",
+    "notAnalysed": "Без детализации",
+    "syncPricesAction": "Синхронизировать цены…",
+    "undo": "Отменить",
+    "resetToBundled": "Вернуть встроенные цены",
+    "failed": "ошибка",
+    "remove": "Удалить",
+    "unitPrice": "Цена за 1 млн токенов",
+    "now": "Текущая",
+    "new": "Новая",
+    "file": "файл",
+    "command": "команда",
+    "subagent": "субагент",
+    "web": "интернет",
+    "tool": "инструмент",
+    "message": "сообщение",
+    "injected": "добавлено средой",
+    "summary": "сводка",
+    "sourceLocal": "Этот компьютер",
+    "sourceFolder": "Папка",
+    "sourceEnv": "Каталог из окружения",
+    "sourceOrca": "Каталог Orca",
+    "sourceDefault": "По умолчанию",
+    "sourceTranscripts": "Журналы",
+    "sourceRoot": "корневой каталог",
+    "sourceNoDb": "база данных отсутствует",
+    "sourceNoTranscripts": "журналов нет",
+    "sourceIdle": "синхронизация по запросу",
+    "sourceReady": "Готово к синхронизации",
+    "sourceOff": "отключён",
+    "sourceUpdated": "Данные актуальны",
+    "sourceWarning": "Предупреждение",
+    "sourceError": "Ошибка",
+    "sourceFetching": "подключение…",
+    "sourceFailed": "ошибка",
+    "sourceCheck": "проверьте настройки",
+    "sourceLoading": "Загрузка…",
+    "sourceTurns": "Ходов: {{count}}",
+    "sourceFiles": "Файлов: {{count}}",
+    "sourceScanned": "сканирование за {{ms}} мс",
+    "sourceLatest": "Последняя запись: {{at}}",
+    "sourceSsh": "Синхронизировать {{label}} по SSH",
+    "sourceExclude": "Нажмите, чтобы исключить папку",
+    "sourceInclude": "Нажмите, чтобы снова учитывать папку",
+    "sourceSyncFailed": "Не удалось синхронизировать источник SSH: {{error}}",
+    "sourceToggleFailed": "Не удалось изменить состояние папки: {{error}}",
+    "dateLocalHint": "Границы периода включены ({{zone}}). Для одного дня укажите одинаковые даты.",
+    "allHistory": "Вся история",
+    "includesCache": "Кэшированные токены включены",
+    "excludesCache": "Кэшированные токены исключены",
+    "combined": "все учётные записи",
+    "inOut": "Входные: {{input}} · Выходные: {{output}}",
+    "longest": "Максимум: {{days}}",
+    "streak": "Дней подряд",
+    "days_one": "{{count}} день",
+    "days_few": "{{count}} дня",
+    "days_many": "{{count}} дней",
+    "days_other": "{{count}} дня",
+    "date": "Дата",
+    "rank": "Место",
+    "rankNoUsage": "Нет данных за выбранный период с этими фильтрами.",
+    "tierWhole": "Тарифы для промптов длиннее {{size}} тыс. токенов",
+    "tierField": "{{field}} для промптов длиннее {{size}} тыс. токенов",
+    "partialBreakdown": "Детализировано: {{analysed}} · Без детализации: {{remaining}} (см. ниже)",
+    "moreNodes": "Ещё {{count}} · {{cost}}",
+    "lastSeen": "Последняя запись: {{date}}",
+    "listedModels": "Модели: {{models}}.",
+    "turns_one": "Ходов: {{count}}",
+    "turns_other": "Ходов: {{count}}",
+    "findingsSessions_one": "Сессий: {{count}}",
+    "findingsSessions_other": "Сессий: {{count}}",
+    "legendEstimated": "≈ оценка ({{share}} от детализированных затрат)",
+    "legendUnpriced": "+ для некоторых моделей нет цен",
+    "legendUnknown": "— не удалось измерить",
+    "legendDeduped": "Повторные записи возобновлённых сессий на {{cost}} исключены",
+    "legendExplain": "Сессии «Объяснить» на {{cost}} исключены из закономерностей",
+    "priceSynced": "Цены синхронизированы: {{date}}",
+    "priceSyncedFrom": "Цены синхронизированы: {{date}} · Источники: {{sources}}",
+    "priceBundled": "Встроенные цены: {{date}}",
+    "priceOverrides": "+ ваши переопределения ({{counts}})",
+    "priceModels_one": "Моделей: {{count}}",
+    "priceModels_other": "Моделей: {{count}}",
+    "priceAliases_one": "Псевдонимов: {{count}}",
+    "priceAliases_other": "Псевдонимов: {{count}}",
+    "priceOverrideProblems": "Файл переопределений: {{problems}}",
+    "syncSourcePrices": "Цен для ваших моделей: {{count}}",
+    "syncImpact": "За последние 30 дней: {{before}} по текущим ценам → {{after}} с выбранными изменениями.",
+    "syncApplyRow": "Применить: {{model}}, {{field}}",
+    "syncAllMatch": "Цены для всех ваших моделей совпадают с источниками.",
+    "syncMatches_one": "Совпадения с текущими ценами, скрытые из списка: {{count}}.",
+    "syncMatches_other": "Совпадения с текущими ценами, скрытые из списка: {{count}}.",
+    "syncFlaggedHint": "«Проверьте значение» отмечает изменение в 10 раз и более, нулевую цену платной модели или неизвестную плагину цену за токен. Такие строки нужно выбрать вручную.",
+    "syncStale": "Цены изменились. Синхронизируйте их снова.",
+    "syncApplyFailed": "Не удалось применить цены: {{error}}",
+    "explainBuilding": "Готовим промпт…",
+    "explainFailed": "Не удалось подготовить промпт: {{error}}",
+    "cacheRecorded": "По журналу, независимо от учёта кэша в итогах",
+    "cacheHitFormula": "чтение ÷ (чтение + запись + без кэша)",
+    "cacheReuseFormula": "чтение ÷ (чтение + без кэша)",
+    "cacheAria": "Доля попаданий: {{hit}}. Повторное использование: {{reuse}}",
+    "cacheSub": "Повторное использование: {{reuse}} · Записано: {{written}}",
+    "selectedModels": "Модели: {{models}}",
+    "noModelsSelected": "Модели не выбраны",
+    "noCacheTokens": "Без токенов кэша",
+    "removeFilter": "Убрать фильтр: {{label}}",
+    "activeFilterCount": "Активных фильтров: {{count}}",
+    "never": "ни разу",
+    "justNow": "только что",
+    "minutesAgo": "{{count}} мин назад",
+    "hoursAgo": "{{count}} ч назад",
+    "daysAgo": "{{count}} дн. назад",
+    "localSources_one": "Локальных источников: {{count}}",
+    "localSources_other": "Локальных источников: {{count}}",
+    "disabledSources": "Отключено: {{count}}",
+    "sourceWarnings_one": "Предупреждений: {{count}}",
+    "sourceWarnings_other": "Предупреждений: {{count}}",
+    "sourcesHint": "Чтобы исключить папку, нажмите на неё. Добавить папки и SSH-узлы можно в настройках Orca: Плагины → Usage Insights.",
+    "scopeFallback": "{{error}} Показаны все данные об использовании.",
+    "noMatchingModels": "Совпадений нет.",
+    "invalidDates": "Укажите дату начала не раньше {{minimum}} и дату окончания не позже сегодняшнего дня. Начало должно быть не позже окончания.",
+    "sourceEnabled": "Папка снова учитывается.",
+    "sourceDisabled": "Папка исключена.",
+    "rankNoteExact": "Точное число токенов по журналу. {{cache}}.",
+    "rankNoteHover": "{{cache}}. Наведите указатель на число токенов, чтобы увидеть точное значение.",
+    "rankCacheIncluded": "Токены кэша включены в итог",
+    "rankCacheExcluded": "Токены кэша исключены из итога",
+    "hourAxis": "{{hour}} ч",
+    "explainIntro": "Помоги сократить расход токенов по этой обезличенной сводке Usage Insights.",
+    "explainUnclassified": "Закономерность без категории",
+    "explainPattern": "Закономерность: {{title}}",
+    "explainSummaryTokens": "Токенов: {{count}}",
+    "explainSummarySessions": "Сессий: {{count}}",
+    "explainSummaryCost": "Стоимость по опубликованным ценам API: {{cost}}",
+    "explainOnlyMetrics": "Ответь по показателям этой сводки. Не открывай файлы, не используй инструменты и не вноси изменения.",
+    "explainLimits": "Предложи способы сократить вывод инструментов, например сузить область поиска или ограничить размер результатов.",
+    "explainRetain": "Подскажи, как сохранить нужный контекст, чтобы не читать те же материалы повторно.",
+    "explainCacheTitle": "Срок хранения кэша промпта истёк после перерыва",
+    "explainRepeatTitle": "Файл прочитан повторно без изменений",
+    "explainCacheAdvice": "Объясни, когда короткий контекст, новая сессия или увеличенный срок хранения кэша помогут сократить затраты.",
+    "explainGeneral": "Предложи общие способы сократить расход токенов.",
+    "explainDistinguish": "Отдели предполагаемые причины от выводов, которые можно сделать по суммарным показателям."
+  }
+})
+
+function usageLanguage(value) {
+  return value === 'en' ? 'en' : 'ru'
+}
+
+function usageMessage(locale, key, values = {}) {
+  const language = usageLanguage(locale)
+  const local = USAGE_LANGUAGES[language]
+  const fallback = USAGE_LANGUAGES.en
+  const text = Object.hasOwn(local, key) ? local[key] : Object.hasOwn(fallback, key) ? fallback[key] : key
+  return text.replace(/\{\{(\w+)\}\}/g, (_, name) =>
+    Object.hasOwn(values, name) ? String(values[name]) : '')
+}
+
+function usageNumber(locale, value, options) {
+  return new Intl.NumberFormat(usageLanguage(locale), options).format(value)
+}
+
+function usageMoney(locale, value, minimum = 2, maximum = minimum) {
+  return usageNumber(locale, value, {
+    style: 'currency', currency: 'USD', minimumFractionDigits: minimum, maximumFractionDigits: maximum
+  })
+}
+
+let viewLanguage = 'en'
+
+function setUsageViewLanguage(locale) {
+  viewLanguage = usageLanguage(locale)
+}
+
+function usageViewLanguage() {
+  return viewLanguage
+}
+
+function usageViewMessage(key, values) {
+  return usageMessage(viewLanguage, key, values)
+}
+
 // src/core/query.mjs
 // Shared by the pure report builder, worker boundary and panel. Dates are local calendar
 // dates represented as whole days, never parsed as UTC instants or added as 24-hour durations.
@@ -697,11 +1444,16 @@ function providerLabel(provider, fallback = provider) {
 // panel.js reads these from here. build.mjs drops this line, since both modules are bundled once.
 
 const TOKEN_KEYS = ['input', 'output', 'cacheRead', 'cacheWrite']
-const TOKEN_LABELS = { input: 'Input', output: 'Output', cacheRead: 'Cache read', cacheWrite: 'Cache write' }
+const TOKEN_LABELS = { get input() { return usageViewMessage('input') }, get output() { return usageViewMessage('output') }, get cacheRead() { return usageViewMessage('cacheRead') }, get cacheWrite() { return usageViewMessage('cacheWrite') } }
 const TOKEN_COLORS = { input: 'var(--s1)', output: 'var(--s2)', cacheRead: 'var(--s3)', cacheWrite: 'var(--s4)' }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const RU_WEEKDAYS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
+const usageWeekday = (day) => (usageViewLanguage() === 'ru' ? RU_WEEKDAYS : WEEKDAYS)[day]
+const chartCompact = (n) => usageViewLanguage() === 'en'
+  ? compact(n)
+  : usageNumber(usageViewLanguage(), n, { notation: 'compact', maximumFractionDigits: 1 })
 
 function esc(value) {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -720,11 +1472,12 @@ function dayTicks(n, slotPx, minPx = 46) {
 function dayLabel(day, x, y, anchor, withWeekday) {
   const date = new Date(day + 'T00:00:00')
   let out = `<text x="${x}" y="${y}" class="t-muted" text-anchor="${anchor}">${esc(shortDay(day))}</text>`
-  if (withWeekday) out += `<text x="${x}" y="${y + 12}" class="t-faint" text-anchor="${anchor}">${WEEKDAYS[date.getDay()]}</text>`
+  if (withWeekday) out += `<text x="${x}" y="${y + 12}" class="t-faint" text-anchor="${anchor}">${usageWeekday(date.getDay())}</text>`
   return out
 }
 
 function shortDay(day) {
+  if (usageViewLanguage() === 'ru') return new Intl.DateTimeFormat('ru', { month: 'short', day: 'numeric' }).format(new Date(day + 'T00:00:00'))
   const [, m, d] = day.split('-')
   return `${MONTHS[Number(m) - 1]} ${Number(d)}`
 }
@@ -734,13 +1487,13 @@ function svg(w, h, body, label) {
 }
 
 function empty(w, h, label) {
-  return svg(w, h, `<text x="${w / 2}" y="${h / 2}" class="t-muted" text-anchor="middle" dominant-baseline="middle">No usage yet</text>`, label)
+  return svg(w, h, `<text x="${w / 2}" y="${h / 2}" class="t-muted" text-anchor="middle" dominant-baseline="middle">${esc(usageViewMessage('emptyChart'))}</text>`, label)
 }
 
 // Daily stacked bars. Segments stack bottom-up in `keys` order with a 2px surface gap,
 // the bar's top is rounded via a clip path, and every bar carries a tooltip payload.
 function stackedBars(daily, { keys = TOKEN_KEYS, width = 360, height = 170, id = 'sb', colors = TOKEN_COLORS, labels = TOKEN_LABELS, fmt = null } = {}) {
-  const label = 'Daily usage'
+  const label = usageViewMessage('dailyUsage')
   if (!daily?.length) return empty(width, height, label)
   const withWeekday = daily.length <= 14
   const top = 18
@@ -755,7 +1508,7 @@ function stackedBars(daily, { keys = TOKEN_KEYS, width = 360, height = 170, id =
   const radius = Math.min(6, barW / 2)
   let defs = ''
   let body = `<line x1="0" x2="${width}" y1="${top + plotH + 0.5}" y2="${top + plotH + 0.5}" class="axis"/>`
-  body += `<text x="0" y="11" class="t-muted">${esc(fmt ? fmt(max) : compact(max))}</text>`
+  body += `<text x="0" y="11" class="t-muted">${esc(fmt ? fmt(max) : chartCompact(max))}</text>`
   daily.forEach((d, i) => {
     const x = i * slot + (slot - barW) / 2
     const total = totals[i]
@@ -808,7 +1561,7 @@ function levels(values) {
 
 // GitHub-style calendar: columns are weeks (Sun..Sat rows), oldest left.
 function calendarHeatmap(calendar, { cell = 11, gap = 2 } = {}) {
-  const label = 'Daily activity calendar'
+  const label = usageViewMessage('dailyActivityCalendar')
   if (!calendar?.length) return empty(300, 100, label)
   const first = new Date(calendar[0].day + 'T00:00:00')
   const offset = first.getDay()
@@ -830,20 +1583,20 @@ function calendarHeatmap(calendar, { cell = 11, gap = 2 } = {}) {
     const month = Number(d.day.slice(5, 7)) - 1
     if (row === 0 || i === 0) {
       if (month !== lastMonth && col < weeks - 1) {
-        body += `<text x="${x}" y="10" class="t-muted">${MONTHS[month]}</text>`
+        body += `<text x="${x}" y="10" class="t-muted">${esc(usageViewLanguage() === 'ru' ? new Intl.DateTimeFormat('ru', { month: 'short' }).format(new Date(d.day + 'T00:00:00')) : MONTHS[month])}</text>`
         lastMonth = month
       }
     }
-    const tip = esc(JSON.stringify({ title: shortDay(d.day), rows: [['Tokens', d.total]] }))
+    const tip = esc(JSON.stringify({ title: shortDay(d.day), rows: [[usageViewMessage('tokens'), d.total]] }))
     body += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="2" class="mark cell q${lv[i]}" data-tip="${tip}"/>`
   })
-  for (const r of [1, 3, 5]) body += `<text x="0" y="${top + r * step + cell - 2}" class="t-muted">${WEEKDAYS[r]}</text>`
+  for (const r of [1, 3, 5]) body += `<text x="0" y="${top + r * step + cell - 2}" class="t-muted">${usageWeekday(r)}</text>`
   return svg(w, h, body, label)
 }
 
 // Weekday x hour punch card; dot area follows the value.
 function punchCard(grid, { cell = 13 } = {}) {
-  const label = 'Activity by weekday and hour'
+  const label = usageViewMessage('activityByWeekdayAndHour')
   const values = Array.from({ length: 168 }, (_, i) => Number(grid?.[i]) || 0)
   const max = Math.max(...values)
   const left = 28
@@ -852,24 +1605,24 @@ function punchCard(grid, { cell = 13 } = {}) {
   if (max <= 0) return empty(w, h, label)
   let body = ''
   for (let d = 0; d < 7; d++) {
-    body += `<text x="0" y="${d * cell + cell / 2 + 4}" class="t-muted">${WEEKDAYS[d]}</text>`
+    body += `<text x="0" y="${d * cell + cell / 2 + 4}" class="t-muted">${usageWeekday(d)}</text>`
     for (let hr = 0; hr < 24; hr++) {
       const v = values[d * 24 + hr]
       const cx = left + hr * cell + cell / 2
       const cy = d * cell + cell / 2
       const r = v > 0 ? Math.max(1.5, Math.sqrt(v / max) * (cell / 2 - 1)) : 1
-      const tip = esc(JSON.stringify({ title: `${WEEKDAYS[d]} ${String(hr).padStart(2, '0')}:00`, rows: [['Tokens', v]] }))
+      const tip = esc(JSON.stringify({ title: `${usageWeekday(d)} ${String(hr).padStart(2, '0')}:00`, rows: [[usageViewMessage('tokens'), v]] }))
       body += `<g class="mark" data-tip="${tip}"><rect x="${cx - cell / 2}" y="${cy - cell / 2}" width="${cell}" height="${cell}" class="hit"/>`
       body += `<circle cx="${cx}" cy="${cy}" r="${r}" class="${v > 0 ? 'dot' : 'dot-empty'}"/></g>`
     }
   }
-  for (const hr of [0, 6, 12, 18]) body += `<text x="${left + hr * cell + 2}" y="${h - 2}" class="t-muted">${hr}h</text>`
+  for (const hr of [0, 6, 12, 18]) body += `<text x="${left + hr * cell + 2}" y="${h - 2}" class="t-muted">${esc(usageViewMessage('hourAxis', { hour: hr }))}</text>`
   return svg(w, h, body, label)
 }
 
 // Ring chart with 2px gaps between segments. segments: [{ label, value, color }]
-function donut(segments, { size = 132, thickness = 16, centerLabel = 'tokens' } = {}) {
-  const label = 'Token mix'
+function donut(segments, { size = 132, thickness = 16, centerLabel = usageViewMessage('tokens').toLocaleLowerCase(usageViewLanguage()) } = {}) {
+  const label = usageViewMessage('tokenMix')
   const total = (segments || []).reduce((s, x) => s + (x.value > 0 ? x.value : 0), 0)
   const r = (size - thickness) / 2
   const c = size / 2
@@ -881,19 +1634,19 @@ function donut(segments, { size = 132, thickness = 16, centerLabel = 'tokens' } 
     let acc = 0
     for (const s of live) {
       const len = (s.value / total) * circ
-      const tip = esc(JSON.stringify({ title: s.label, rows: [['Tokens', s.value], ['Share', `${((s.value / total) * 100).toFixed(1)}%`]] }))
+      const tip = esc(JSON.stringify({ title: s.label, rows: [[usageViewMessage('tokens'), s.value], [usageViewMessage('tokenShareLabel'), usageNumber(usageViewLanguage(), s.value / total, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })]] }))
       body += `<circle class="mark" data-tip="${tip}" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${s.color}" stroke-width="${thickness}" stroke-dasharray="${Math.max(0.5, len - gap)} ${circ}" stroke-dashoffset="${-acc}" transform="rotate(-90 ${c} ${c})"/>`
       acc += len
     }
   }
-  body += `<text x="${c}" y="${c - 2}" text-anchor="middle" class="t-strong">${esc(compact(total))}</text>`
+  body += `<text x="${c}" y="${c - 2}" text-anchor="middle" class="t-strong">${esc(chartCompact(total))}</text>`
   body += `<text x="${c}" y="${c + 14}" text-anchor="middle" class="t-muted">${esc(centerLabel)}</text>`
   return svg(size, size, body, label)
 }
 
 // Horizontal bar list. items: [{ label, value, note? }]
 function hBars(items, { width = 360, row = 24, labelW = Math.min(180, Math.max(110, width * 0.3)), valueW = 64 } = {}) {
-  const label = 'Ranking'
+  const label = usageViewMessage('ranking')
   if (!items?.length) return empty(width, row * 2, label)
   const max = Math.max(...items.map((i) => i.value), 0)
   const barMax = width - labelW - valueW
@@ -903,23 +1656,23 @@ function hBars(items, { width = 360, row = 24, labelW = Math.min(180, Math.max(1
     const w = max > 0 ? Math.max(it.value > 0 ? 3 : 0, (it.value / max) * barMax) : 0
     const maxChars = Math.floor(labelW / 6.6)
     const name = it.label.length > maxChars ? it.label.slice(0, maxChars - 1) + '…' : it.label
-    const tip = esc(JSON.stringify({ title: it.label, rows: [['Tokens', it.value], ...(it.note ? [['', it.note]] : [])] }))
+    const tip = esc(JSON.stringify({ title: it.label, rows: [[usageViewMessage('tokens'), it.value], ...(it.note ? [['', it.note]] : [])] }))
     body += `<g class="mark" data-tip="${tip}"><rect x="0" y="${y}" width="${width}" height="${row}" class="hit"/>`
     body += `<text x="0" y="${y + row / 2 + 4}" class="t-label">${esc(name)}</text>`
     body += `<rect x="${labelW}" y="${y + 6}" width="${w}" height="${row - 12}" rx="3" class="bar"/>`
-    body += `<text x="${width}" y="${y + row / 2 + 4}" text-anchor="end" class="t-muted">${esc(it.note ?? compact(it.value))}</text></g>`
+    body += `<text x="${width}" y="${y + row / 2 + 4}" text-anchor="end" class="t-muted">${esc(it.note ?? chartCompact(it.value))}</text></g>`
   })
   return svg(width, items.length * row, body, label)
 }
 
 function sparkline(values, { width = 96, height = 26 } = {}) {
   const v = (values || []).map((x) => Number(x) || 0)
-  if (v.length < 2) return svg(width, height, '', 'Trend')
+  if (v.length < 2) return svg(width, height, '', usageViewMessage('trend'))
   const max = Math.max(...v) || 1
   const pts = v.map((x, i) => [(i / (v.length - 1)) * (width - 4) + 2, height - 3 - (x / max) * (height - 6)])
   const d = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
   const [lx, ly] = pts[pts.length - 1]
-  return svg(width, height, `<polyline points="${d}" fill="none" class="spark" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${lx}" cy="${ly}" r="2.5" class="spark-dot"/>`, 'Trend')
+  return svg(width, height, `<polyline points="${d}" fill="none" class="spark" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${lx}" cy="${ly}" r="2.5" class="spark-dot"/>`, usageViewMessage('trend'))
 }
 
 const PROVIDER_COLORS = { claude: 'var(--s2)', codex: 'var(--s1)', opencode: 'var(--s3)' }
@@ -965,8 +1718,8 @@ function niceMax(v) {
 }
 
 // Smoothed area per provider over days. series: [{ provider, daily: [{ day, total, costUsd }] }]
-function areaTrend(series, { metric = 'total', width = 420, height = 200, fmt = compact, axisFmt = fmt, id = 'tr' } = {}) {
-  const label = 'Daily trend by provider'
+function areaTrend(series, { metric = 'total', width = 420, height = 200, fmt = chartCompact, axisFmt = fmt, id = 'tr' } = {}) {
+  const label = usageViewMessage('dailyTrendByProvider')
   const live = (series || []).filter((s) => s.daily?.length)
   if (!live.length) return empty(width, height, label)
   const days = live[0].daily.map((d) => d.day)
@@ -1019,7 +1772,7 @@ function areaTrend(series, { metric = 'total', width = 420, height = 200, fmt = 
 
 // One thin rounded bar split into segments with 2px gaps. segments: [{ label, value, color }]
 function segmentBar(segments, { width = 360, height = 10, id = 'sbar' } = {}) {
-  const label = 'Tokens by type'
+  const label = usageViewMessage('types')
   const live = (segments || []).filter((s) => s.value > 0)
   const total = live.reduce((a, s) => a + s.value, 0)
   let body = `<rect x="0" y="0" width="${width}" height="${height}" rx="${height / 2}" class="track-fill"/>`
@@ -1035,7 +1788,7 @@ function segmentBar(segments, { width = 360, height = 10, id = 'sbar' } = {}) {
     body = `<clipPath id="${id}-clip"><rect x="0" y="0" width="${width}" height="${height}" rx="${height / 2}"/></clipPath><g clip-path="url(#${id}-clip)">`
     for (const s of live) {
       const w = small.includes(s) ? minW : (s.value / bigTotal) * bigAvail
-      const tip = esc(JSON.stringify({ title: s.label, rows: [['Tokens', s.value], ['Share', `${((s.value / total) * 100).toFixed(1)}%`]] }))
+      const tip = esc(JSON.stringify({ title: s.label, rows: [[usageViewMessage('tokens'), s.value], [usageViewMessage('tokenShareLabel'), usageNumber(usageViewLanguage(), s.value / total, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })]] }))
       body += `<rect class="mark" data-tip="${tip}" x="${xpos.toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${height}" fill="${s.color}"/>`
       xpos += w + gap
     }
@@ -1203,70 +1956,82 @@ function pixelBanner(report, opts = {}) {
 // access and no dollar math beyond formatting; panel.js owns events and requests.
 
 const BUCKET_INFO = {
-  startup: { label: 'Session start', tip: 'System prompt, tool definitions and memory files loaded before your first message.', color: 'var(--s4)' },
-  tools: { label: 'Tool results', tip: 'File reads, command output and other tool results, paid for again on every turn they stay in context.', color: 'var(--s1)' },
-  messages: { label: 'Your messages', tip: 'What you typed, kept in context.', color: 'var(--s3)' },
-  injected: { label: 'Injected context', tip: 'Reminders, attachments and hook output the harness adds to the conversation.', color: 'var(--s5)' },
-  replies: { label: 'Earlier replies', tip: "The model's own earlier answers, re-read on every turn.", color: 'var(--q4)' },
-  compaction: { label: 'Compaction summaries', tip: 'Summaries written when a long session was compacted.', color: 'var(--s7)' },
-  rebuilds: { label: 'Cache rebuilds', tip: 'Context written to the cache again after it expired, after a model switch, or after compaction.', color: 'var(--s2)' },
-  output: { label: 'Output', tip: 'Tokens the model wrote: answers, tool calls and thinking.', color: 'var(--s6)' },
-  unattributed: { label: 'Unattributed', tip: "Context growth the transcript doesn't explain.", color: 'var(--muted-fg)' },
+  startup: { get label() { return usageViewMessage('bucketStart') }, get tip() { return usageViewMessage('systemPromptToolDefinitionsAndMemoryFilesLoadedBeforeYourFirstMess') }, color: 'var(--s4)' },
+  tools: { get label() { return usageViewMessage('bucketTools') }, get tip() { return usageViewMessage('fileReadsCommandOutputAndOtherToolResultsPaidForAgainOnEveryTurnTh') }, color: 'var(--s1)' },
+  messages: { get label() { return usageViewMessage('bucketMessages') }, get tip() { return usageViewMessage('whatYouTypedKeptInContext') }, color: 'var(--s3)' },
+  injected: { get label() { return usageViewMessage('bucketInjected') }, get tip() { return usageViewMessage('remindersAttachmentsAndHookOutputTheHarnessAddsToTheConversation') }, color: 'var(--s5)' },
+  replies: { get label() { return usageViewMessage('bucketReplies') }, get tip() { return usageViewMessage('theModelSOwnEarlierAnswersReReadOnEveryTurn') }, color: 'var(--q4)' },
+  compaction: { get label() { return usageViewMessage('bucketCompaction') }, get tip() { return usageViewMessage('summariesWrittenWhenALongSessionWasCompacted') }, color: 'var(--s7)' },
+  rebuilds: { get label() { return usageViewMessage('bucketRebuilds') }, get tip() { return usageViewMessage('contextWrittenToTheCacheAgainAfterItExpiredAfterAModelSwitchOrAfte') }, color: 'var(--s2)' },
+  output: { get label() { return usageViewMessage('output') }, get tip() { return usageViewMessage('tokensTheModelWroteAnswersToolCallsAndThinking') }, color: 'var(--s6)' },
+  unattributed: { get label() { return usageViewMessage('bucketUnattributed') }, get tip() { return usageViewMessage('contextGrowthTheTranscriptDoesnTExplain') }, color: 'var(--muted-fg)' },
 }
 
 const REASON_INFO = {
-  ssh: { label: 'On SSH hosts', next: 'Breakdown reads transcripts on this machine only. SSH usage still counts in the total.' },
-  opencode: { label: 'OpenCode sessions', next: 'Breakdown reads Claude Code and Codex transcripts. OpenCode usage still counts in the total.' },
-  zstd: { label: 'Compressed Codex files', next: "This Orca's Node.js can't read .zst files. Updating Orca fixes it." },
-  'too-large': { label: 'Files too large', next: 'Compressed transcripts over 64 MB are skipped.' },
-  parse: { label: "Files that couldn't be read", next: 'See the This machine status above for which files failed.' },
-  unmatched: { label: 'No transcript detail', next: 'Usage whose transcript lines are gone or trimmed, so it can be counted but not split.' },
-  unpriced: { label: 'Unpriced models', next: 'Add their prices in price-overrides.json (see the README).' },
+  ssh: { get label() { return usageViewMessage('reasonSSH') }, get next() { return usageViewMessage('breakdownReadsTranscriptsOnThisMachineOnlySshUsageStillCountsInThe') } },
+  opencode: { get label() { return usageViewMessage('reasonOpenCode') }, get next() { return usageViewMessage('breakdownReadsClaudeCodeAndCodexTranscriptsOpencodeUsageStillCount') } },
+  zstd: { get label() { return usageViewMessage('reasonZstd') }, get next() { return usageViewMessage('reasonZstdHint') } },
+  'too-large': { get label() { return usageViewMessage('reasonSize') }, get next() { return usageViewMessage('compressedTranscriptsOver64MbAreSkipped') } },
+  parse: { get label() { return usageViewMessage('reasonParse') }, get next() { return usageViewMessage('seeTheThisMachineStatusAboveForWhichFilesFailed') } },
+  unmatched: { get label() { return usageViewMessage('reasonDetail') }, get next() { return usageViewMessage('usageWhoseTranscriptLinesAreGoneOrTrimmedSoItCanBeCountedButNotSpl') } },
+  unpriced: { get label() { return usageViewMessage('reasonPrice') }, get next() { return usageViewMessage('addTheirPricesInPriceOverridesJsonSeeTheReadme') } },
 }
 
 const FINDING_INFO = {
-  'large-results': { title: 'Large tool result kept in context', what: 'Output from this target stayed in context and was paid for on later turns.' },
-  'repeat-reads': { title: 'Same file read again', what: 'This file was read again with no edit in between.' },
-  'cache-expired': { title: 'Cache expired after a break', what: 'After a pause longer than the cache lifetime, the whole context was written to the cache again.' },
+  'large-results': { get title() { return usageViewMessage('largeToolResultKeptInContext') }, get what() { return usageViewMessage('outputFromThisTargetStayedInContextAndWasPaidForOnLaterTurns') } },
+  'repeat-reads': { get title() { return usageViewMessage('sameFileReadAgain') }, get what() { return usageViewMessage('thisFileWasReadAgainWithNoEditInBetween') } },
+  'cache-expired': { get title() { return usageViewMessage('cacheExpiredAfterABreak') }, get what() { return usageViewMessage('afterAPauseLongerThanTheCacheLifetimeTheWholeContextWasWrittenToTh') } },
 }
 
 const SYNC_STATUS = {
-  agree: 'Both agree',
-  disagree: 'Sources disagree',
-  single: 'One source only',
-  flagged: 'Check this',
-  new: 'New model',
-  removed: 'No source lists it',
-  overridden: 'Set in your overrides file',
+  get agree() { return usageViewMessage('syncAgree') },
+  get disagree() { return usageViewMessage('syncDisagree') },
+  get single() { return usageViewMessage('syncSingle') },
+  get flagged() { return usageViewMessage('syncFlagged') },
+  get new() { return usageViewMessage('syncNew') },
+  get removed() { return usageViewMessage('syncRemoved') },
+  get overridden() { return usageViewMessage('syncOverridden') },
 }
 const FIELD_LABELS = {
-  input: 'Input',
-  output: 'Output',
-  cacheRead: 'Cache read',
-  'cacheWrite.5m': 'Cache write (5 min)',
-  'cacheWrite.1h': 'Cache write (1 h)',
-  'cacheWrite.default': 'Cache write',
+  get input() { return usageViewMessage('input') },
+  get output() { return usageViewMessage('output') },
+  get cacheRead() { return usageViewMessage('cacheRead') },
+  get 'cacheWrite.5m'() { return usageViewMessage('cacheWrite5Min') },
+  get 'cacheWrite.1h'() { return usageViewMessage('cacheWrite1H') },
+  get 'cacheWrite.default'() { return usageViewMessage('cacheWrite') },
 }
+const breakdownNumber = (value) => usageNumber(usageViewLanguage(), value)
+
+function breakdownCount(key, count) {
+  const category = usageViewLanguage() === 'en' && count === 1 ? 'one' : 'other'
+  return usageViewMessage(`${key}_${category}`, { count: breakdownNumber(count) })
+}
+
 function fieldLabel(field) {
   const whole = /^tier\.(\d+)$/.exec(field)
-  if (whole) return `Rates for prompts over ${Number(whole[1]) / 1000}k`
+  if (whole) return usageViewMessage('tierWhole', { size: breakdownNumber(Number(whole[1]) / 1000) })
   const tier = /^tier\.(\d+)\.(.+)$/.exec(field)
   if (!tier) return FIELD_LABELS[field] || field
-  return `${FIELD_LABELS[tier[2]] || tier[2]}, prompts over ${Number(tier[1]) / 1000}k`
+  return usageViewMessage('tierField', { field: FIELD_LABELS[tier[2]] || tier[2], size: breakdownNumber(Number(tier[1]) / 1000) })
 }
 
 // Dollars: ≈ when estimated, + when some usage is unpriced, — when the value can't be measured.
 function usd(n, { est = false, plus = false } = {}) {
   if (n === null || n === undefined || !Number.isFinite(Number(n))) return '—'
   const v = Number(n)
-  if (v > 0 && v < 0.0001) return `${est ? '≈' : ''}<$0.0001`
+  if (v > 0 && v < 0.0001) return `${est ? '≈' : ''}<${usageMoney(usageViewLanguage(), 0.0001, 4)}`
+  if (usageViewLanguage() === 'ru') {
+    const digits = v >= 1000 ? 0 : v >= 0.995 || v === 0 ? 2 : v < 0.01 ? 4 : 3
+    return `${est ? '≈' : ''}${usageMoney('ru', v, digits)}${plus ? '+' : ''}`
+  }
   const text = v >= 1000 ? Math.round(v).toLocaleString('en-US') : v >= 0.995 || v === 0 ? v.toFixed(2) : v.toFixed(v < 0.01 ? 4 : 3)
   return `${est ? '≈' : ''}$${text}${plus ? '+' : ''}`
 }
 
 function share(x) {
   const v = (Number(x) || 0) * 100
-  return v > 0 && v < 0.1 ? '<0.1%' : `${v.toFixed(1)}%`
+  const percent = usageNumber(usageViewLanguage(), Math.max(v > 0 ? 0.1 : 0, v) / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  return v > 0 && v < 0.1 ? `<${percent}` : percent
 }
 
 function tipAttr(title, rows) {
@@ -1279,10 +2044,10 @@ function headline(view) {
   const rest = t.usageUsd - t.analysedUsd
   const buckets = view.buckets || []
   const bar = buckets.length
-    ? `<div class="stack" role="img" aria-label="Spend by bucket">${buckets
+    ? `<div class="stack" role="img" aria-label="${esc(usageViewMessage('spendByBucket'))}">${buckets
         .map((b) => {
           const info = BUCKET_INFO[b.key] || { label: b.key, tip: '', color: 'var(--muted-fg)' }
-          return `<span style="flex-grow:${Math.max(b.share, 0.004)};background:${info.color}" ${tipAttr(info.label, [['Cost', usd(b.usd, { est: b.est })], ['Share', share(b.share)], ['', info.tip]])}></span>`
+          return `<span style="flex-grow:${Math.max(b.share, 0.004)};background:${info.color}" ${tipAttr(info.label, [[usageViewMessage('cost'), usd(b.usd, { est: b.est })], [usageViewMessage('tokenShareLabel'), share(b.share)], ['', info.tip]])}></span>`
         })
         .join('')}</div>`
     : ''
@@ -1293,26 +2058,26 @@ function headline(view) {
     })
     .join('')
   const sub = rest > 0.005
-    ? `${usd(t.analysedUsd)} broken down · ${usd(rest)} not analysed (below)`
-    : 'All of it broken down'
-  return `<div class="bd-head"><div><span class="label">Spent</span><strong class="bd-total">${esc(usd(t.usageUsd, { plus: unpriced }))}</strong><p class="muted">${esc(sub)}</p></div></div>${bar}<ul class="bucket-list">${list}</ul>`
+    ? usageViewMessage('partialBreakdown', { analysed: usd(t.analysedUsd), remaining: usd(rest) })
+    : usageViewMessage('fullBreakdown')
+  return `<div class="bd-head"><div><span class="label">${esc(usageViewMessage('spent'))}</span><strong class="bd-total">${esc(usd(t.usageUsd, { plus: unpriced }))}</strong><p class="muted">${esc(sub)}</p></div></div>${bar}<ul class="bucket-list">${list}</ul>`
 }
 
 const OWN_TARGETS = {
-  startup: 'Session start',
-  replies: 'Earlier replies',
-  output: 'Output',
-  unattributed: 'Unattributed',
-  other: '(other)',
-  'rebuild:idle': 'Cache rebuilt after a break',
-  'rebuild:model': 'Cache rebuilt after a model switch',
-  'rebuild:compaction': 'Cache rebuilt after compaction',
-  'rebuild:other': 'Other cache rewrites',
+  get startup() { return usageViewMessage('bucketStart') },
+  get replies() { return usageViewMessage('bucketReplies') },
+  get output() { return usageViewMessage('output') },
+  get unattributed() { return usageViewMessage('bucketUnattributed') },
+  get other() { return usageViewMessage('otherGroup') },
+  get 'rebuild:idle'() { return usageViewMessage('cacheRebuiltAfterABreak') },
+  get 'rebuild:model'() { return usageViewMessage('cacheRebuiltAfterAModelSwitch') },
+  get 'rebuild:compaction'() { return usageViewMessage('cacheRebuiltAfterCompaction') },
+  get 'rebuild:other'() { return usageViewMessage('otherCacheRewrites') },
 }
 
 function tree(view) {
   const path = view.path || []
-  const crumbs = [`<button class="crumb" data-depth="0"${path.length === 0 ? ' aria-current="page"' : ''}>All projects</button>`]
+  const crumbs = [`<button class="crumb" data-depth="0"${path.length === 0 ? ' aria-current="page"' : ''}>${esc(usageViewMessage('allProjects'))}</button>`]
   path.forEach((key, i) => {
     const label = i === 0 ? lastSegment(key) : key
     crumbs.push(`<span class="sep" aria-hidden="true">›</span><button class="crumb" data-depth="${i + 1}"${i === path.length - 1 ? ' aria-current="page"' : ''} title="${esc(key)}">${esc(label)}</button>`)
@@ -1330,13 +2095,13 @@ function tree(view) {
         : `<li><div class="node leaf" title="${esc(n.key)}"><span class="cell-name">${name}</span>${cells}<span class="chev" aria-hidden="true"></span></div></li>`
     })
     .join('')
-  const more = view.more ? `<li class="more muted">+ ${view.more.count} more · ${esc(usd(view.more.usd))}</li>` : ''
-  const empty = nodes.length ? '' : '<li class="muted empty">Nothing analysed here in this range.</li>'
+  const more = view.more ? `<li class="more muted">${esc(usageViewMessage('moreNodes', { count: breakdownNumber(view.more.count), cost: usd(view.more.usd) }))}</li>` : ''
+  const empty = nodes.length ? '' : `<li class="muted empty">${esc(usageViewMessage('nothingAnalysedHereInThisRange'))}</li>`
   return { crumbs: crumbs.join(''), rows: `<ul class="nodes">${rows}${more}${empty}</ul>` }
 }
 
 function kindLabel(kind) {
-  return { file: 'file', command: 'command', agent: 'subagent', web: 'web', mcp: 'MCP', tool: 'tool', messages: 'message', injected: 'injected', summary: 'summary', bucket: '' }[kind] ?? ''
+  return { get file() { return usageViewMessage('file') }, get command() { return usageViewMessage('command') }, get agent() { return usageViewMessage('subagent') }, get web() { return usageViewMessage('web') }, mcp: 'MCP', get tool() { return usageViewMessage('tool') }, get messages() { return usageViewMessage('message') }, get injected() { return usageViewMessage('injected') }, get summary() { return usageViewMessage('summary') }, bucket: '' }[kind] ?? ''
 }
 
 function lastSegment(path) {
@@ -1347,18 +2112,18 @@ function lastSegment(path) {
 // They overlap, so no total is shown.
 function findings(view) {
   const list = view.findings || []
-  if (!list.length) return '<p class="muted empty">No pattern above $1 in this range.</p>'
+  if (!list.length) return `<p class="muted empty">${esc(usageViewMessage('noPatterns'))}</p>`
   return list
     .map((f) => {
       const info = FINDING_INFO[f.kind] || { title: f.kind, what: '' }
       const where = f.kind === 'cache-expired' ? lastSegment(f.where.project) : `${f.where.label} · ${lastSegment(f.where.project)}`
       const spark = (f.daily || []).length > 1 ? `<span class="spark-wrap" aria-hidden="true">${sparkline(f.daily.map((d) => d[1]), { width: 80, height: 22 })}</span>` : ''
-      const facts = [`${f.facts?.sessions ?? 0} session${f.facts?.sessions === 1 ? '' : 's'}`, f.lastSeen ? `last seen ${f.lastSeen}` : ''].filter(Boolean).join(' · ')
-      return `<article class="finding"><header><span class="tag">${esc(PROVIDER_LABELS[f.harness] ?? f.harness ?? 'Unknown')}</span><h3>${esc(info.title)}</h3></header>
+      const facts = [breakdownCount('findingsSessions', f.facts?.sessions ?? 0), f.lastSeen ? usageViewMessage('lastSeen', { date: f.lastSeen }) : ''].filter(Boolean).join(' · ')
+      return `<article class="finding"><header><span class="tag">${esc(PROVIDER_LABELS[f.harness] ?? f.harness ?? usageViewMessage('unknown'))}</span><h3>${esc(info.title)}</h3></header>
 <p class="where" title="${esc(f.where.key)}">${esc(where)}</p>
-<div class="fig"><div><span class="label">Cost of this pattern</span><strong>${esc(usd(f.usd, { est: f.est }))}</strong></div>${spark}</div>
+<div class="fig"><div><span class="label">${esc(usageViewMessage('patternCost'))}</span><strong>${esc(usd(f.usd, { est: f.est }))}</strong></div>${spark}</div>
 <p class="muted">${esc(info.what)} ${esc(facts)}.</p>
-<footer><button class="btn" data-explain="${esc(f.id)}">Explain…</button></footer></article>`
+<footer><button class="btn" data-explain="${esc(f.id)}">${esc(usageViewMessage('explain'))}</button></footer></article>`
     })
     .join('')
 }
@@ -1370,33 +2135,35 @@ function notAnalysed(view) {
   const items = rows
     .map((r) => {
       const info = REASON_INFO[r.reason] || { label: r.reason, next: '' }
-      const extra = r.reason === 'unpriced' && models.length ? ` Models: ${models.slice(0, 6).join(', ')}${models.length > 6 ? '…' : ''}.` : ''
-      return `<li><div class="row"><span class="name">${esc(info.label)}</span><span class="amt">${esc(usd(r.usd))}</span><span class="pct muted">${r.turns.toLocaleString()} turns</span></div><p class="muted">${esc(info.next + extra)}</p></li>`
+      const extra = r.reason === 'unpriced' && models.length ? ` ${usageViewMessage('listedModels', { models: models.slice(0, 6).join(', ') + (models.length > 6 ? '…' : '') })}` : ''
+      return `<li><div class="row"><span class="name">${esc(info.label)}</span><span class="amt">${esc(usd(r.usd))}</span><span class="pct muted">${esc(breakdownCount('turns', r.turns))}</span></div><p class="muted">${esc(info.next + extra)}</p></li>`
     })
     .join('')
-  return `<header><h2>Not analysed</h2></header><ul class="reasons">${items}</ul>`
+  return `<header><h2>${esc(usageViewMessage('notAnalysed'))}</h2></header><ul class="reasons">${items}</ul>`
 }
 
 function legend(view) {
   const h = view.health || {}
-  const parts = [`≈ estimated split (${share(h.splitShare)} of the analysed cost)`, '+ some models unpriced', '— can’t be measured']
-  if (h.dedupeUsd > 0.005) parts.push(`${usd(h.dedupeUsd)} of repeated history from resumed sessions left out`)
-  if (h.explainUsd > 0.005) parts.push(`${usd(h.explainUsd)} from Explain sessions, not in findings`)
+  const parts = [usageViewMessage('legendEstimated', { share: share(h.splitShare) }), usageViewMessage('legendUnpriced'), usageViewMessage('legendUnknown')]
+  if (h.dedupeUsd > 0.005) parts.push(usageViewMessage('legendDeduped', { cost: usd(h.dedupeUsd) }))
+  if (h.explainUsd > 0.005) parts.push(usageViewMessage('legendExplain', { cost: usd(h.explainUsd) }))
   return parts.join(' · ')
 }
 
 function priceLine(status) {
   if (!status) return ''
+  const sourceNames = status.overlay?.sources?.join(' + ')
   const from = status.overlay
-    ? `Prices: synced ${String(status.overlay.appliedAt || '').slice(0, 10)}${status.overlay.sources?.length ? ` from ${status.overlay.sources.join(' + ')}` : ''}`
-    : `Prices: bundled ${status.asOf || ''}`
+    ? usageViewMessage(sourceNames ? 'priceSyncedFrom' : 'priceSynced', { date: String(status.overlay.appliedAt || '').slice(0, 10), sources: sourceNames })
+    : usageViewMessage('priceBundled', { date: status.asOf || '' })
   const o = status.overrides
-  const own = o ? ` · <span title="${esc(o.file)}">+ your overrides (${o.models} model${o.models === 1 ? '' : 's'}${o.aliases ? `, ${o.aliases} alias${o.aliases === 1 ? '' : 'es'}` : ''})</span>` : ''
-  const problems = o?.problems?.length ? `<p class="warn">Overrides file: ${esc(o.problems.slice(0, 3).join('; '))}${o.problems.length > 3 ? '…' : ''}</p>` : ''
+  const counts = o ? [breakdownCount('priceModels', o.models), o.aliases ? breakdownCount('priceAliases', o.aliases) : ''].filter(Boolean).join(', ') : ''
+  const own = o ? ` · <span title="${esc(o.file)}">${esc(usageViewMessage('priceOverrides', { counts }))}</span>` : ''
+  const problems = o?.problems?.length ? `<p class="warn">${esc(usageViewMessage('priceOverrideProblems', { problems: o.problems.slice(0, 3).join('; ') + (o.problems.length > 3 ? '…' : '') }))}</p>` : ''
   const actions = [
-    '<button class="link-btn" data-price="sync">Sync prices…</button>',
-    status.canUndo ? '<button class="link-btn" data-price="undo">Undo</button>' : '',
-    status.overlay ? '<button class="link-btn" data-price="reset">Reset to bundled</button>' : '',
+    `<button class="link-btn" data-price="sync">${esc(usageViewMessage('syncPricesAction'))}</button>`,
+    status.canUndo ? `<button class="link-btn" data-price="undo">${esc(usageViewMessage('undo'))}</button>` : '',
+    status.overlay ? `<button class="link-btn" data-price="reset">${esc(usageViewMessage('resetToBundled'))}</button>` : '',
   ].join('')
   return `<span class="muted">${esc(from)}${own}</span>${actions}${problems}`
 }
@@ -1409,20 +2176,23 @@ function changedSyncRows(rows = []) {
   })
 }
 
-function syncBody(result) {
+function syncBody(result, checked = new Map()) {
   const sources = (result.sources || [])
-    .map((s) => `<li class="${s.ok ? 'ok' : 'bad'}">${esc(s.name === 'litellm' ? 'LiteLLM' : s.name)}: ${s.ok ? `${s.rows} prices for your models` : esc(s.error || 'failed')}</li>`)
+    .map((s) => `<li class="${s.ok ? 'ok' : 'bad'}">${esc(s.name === 'litellm' ? 'LiteLLM' : s.name)}: ${esc(s.ok ? usageViewMessage('syncSourcePrices', { count: breakdownNumber(s.rows) }) : s.error || usageViewMessage('failed'))}</li>`)
     .join('')
   const all = result.rows || []
   const rows = changedSyncRows(all)
   const same = all.length - rows.length
   const impact = result.impact
-    ? `<p class="impact">Last 30 days: <strong>${esc(usd(result.impact.beforeUsd))}</strong> now → <strong>${esc(usd(result.impact.afterUsd))}</strong> with the pre-ticked changes.</p>`
+    ? `<p class="impact">${usageViewMessage('syncImpact', {
+        before: `<strong>${esc(usd(result.impact.beforeUsd))}</strong>`,
+        after: `<strong>${esc(usd(result.impact.afterUsd))}</strong>`,
+      })}</p>`
     : ''
-  const fmt = (v) => (v === null || v === undefined ? '—' : `$${Number(v)}`)
+  const fmt = (v) => (v === null || v === undefined ? '—' : usageNumber(usageViewLanguage(), v, { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 20, useGrouping: false }))
   // The price a ticked row applies (LiteLLM's, else models.dev's); the other source's follows when it differs.
   const proposed = (r) => {
-    if (r.status === 'removed') return 'Remove'
+    if (r.status === 'removed') return esc(usageViewMessage('remove'))
     const first = r.litellm ?? r.modelsdev
     const other = r.litellm !== null && r.litellm !== undefined && r.modelsdev !== null && r.modelsdev !== undefined && Math.abs(r.litellm - r.modelsdev) > 1e-9
       ? `<span class="muted small">models.dev ${esc(fmt(r.modelsdev))}</span>`
@@ -1430,24 +2200,95 @@ function syncBody(result) {
     return `${esc(fmt(first))}${other}`
   }
   const table = rows.length
-    ? `<div class="table-wrap"><table class="bd sync"><thead><tr><th></th><th>Price per 1M tokens</th><th>Now</th><th>New</th></tr></thead><tbody>${rows
+    ? `<div class="table-wrap"><table class="bd sync"><thead><tr><th></th><th>${esc(usageViewMessage('unitPrice'))}</th><th>${esc(usageViewMessage('now'))}</th><th>${esc(usageViewMessage('new'))}</th></tr></thead><tbody>${rows
         .map((r) => {
           const id = `sync-${esc(r.key)}`
           const disabled = r.status === 'overridden' ? ' disabled' : ''
           const field = fieldLabel(r.field)
-          return `<tr class="${esc(r.status)}"><td><input type="checkbox" id="${id}" data-key="${esc(r.key)}"${r.ticked ? ' checked' : ''}${disabled} aria-label="Apply ${esc(r.model)} ${esc(field)}"></td><td class="name"><label for="${id}">${esc(r.model)}</label><span class="sub">${esc(field)} <span class="chip-s ${esc(r.status)}">${esc(SYNC_STATUS[r.status] || r.status)}</span></span></td><td>${esc(fmt(r.current))}</td><td class="new">${proposed(r)}</td></tr>`
+          return `<tr class="${esc(r.status)}"><td><input type="checkbox" id="${id}" data-key="${esc(r.key)}"${(checked.get(r.key) ?? r.ticked) ? ' checked' : ''}${disabled} aria-label="${esc(usageViewMessage('syncApplyRow', { model: r.model, field }))}"></td><td class="name"><label for="${id}">${esc(r.model)}</label><span class="sub">${esc(field)} <span class="chip-s ${esc(r.status)}">${esc(SYNC_STATUS[r.status] || r.status)}</span></span></td><td>${esc(fmt(r.current))}</td><td class="new">${proposed(r)}</td></tr>`
         })
         .join('')}</tbody></table></div>`
-    : '<p class="muted">Your prices match the sources for every model you use.</p>'
-  const matching = same > 0 && rows.length ? `<p class="muted small">${same} more ${same === 1 ? 'price matches' : 'prices match'} what you use now and ${same === 1 ? 'is' : 'are'} not listed.</p>` : ''
+    : `<p class="muted">${esc(usageViewMessage('syncAllMatch'))}</p>`
+  const matching = same > 0 && rows.length ? `<p class="muted small">${esc(breakdownCount('syncMatches', same))}</p>` : ''
   const note = rows.some((r) => r.status === 'flagged')
-    ? '<p class="muted small">“Check this” means a change of 10× or more, a zero price on a paid model, or a per-token price this plugin doesn’t know yet. These are never pre-ticked.</p>'
+    ? `<p class="muted small">${esc(usageViewMessage('syncFlaggedHint'))}</p>`
     : ''
   return `${impact}<ul class="src-list">${sources}</ul>${table}${matching}${note}`
 }
 
 // src/panel/panel.js
 // Panel controller: asks the worker for a Report and renders it. Knows nothing about transcripts.
+
+
+let panelLanguage = 'ru'
+let localeRead = 0
+const m = (key, values) => usageMessage(panelLanguage, key, values)
+const panelNumber = (n, options) => usageNumber(panelLanguage, n, options)
+const panelCount = (key, count) => m(`${key}_${panelLanguage === 'en' && count === 1 ? 'one' : 'other'}`, { count: panelNumber(count) })
+const localizedCompact = (n) => panelLanguage === 'en'
+  ? compact(n)
+  : panelNumber(n, { notation: 'compact', maximumFractionDigits: 1 })
+
+function showLanguage(language) {
+  const next = usageLanguage(language)
+  const changed = next !== panelLanguage
+  panelLanguage = next
+  setUsageViewLanguage(next)
+  if (document.documentElement) document.documentElement.lang = panelLanguage
+  const picker = $('interface-language')
+  if (picker) picker.value = panelLanguage
+  for (const el of document.querySelectorAll?.('[data-translate]') ?? []) {
+    el.textContent = m(el.getAttribute('data-translate'))
+  }
+  for (const attribute of ['aria-label', 'title', 'placeholder']) {
+    const dataAttribute = 'data-translate-' + attribute
+    for (const el of document.querySelectorAll?.('[' + dataAttribute + ']') ?? []) {
+      el.setAttribute(attribute, m(el.getAttribute(dataAttribute)))
+    }
+  }
+  const showError = state.feedback && !$('status').hidden
+  if (state.report && !showError) render()
+  else if (!showError) renderView()
+  if (!$('date-error').hidden) renderDateError()
+  if ($('sync-dlg').open) renderSync(syncChecked())
+  if ($('explain-dlg').open && changed && state.explainInput) void loadExplain()
+  $('tip').hidden = true
+  if (state.feedback && !$('status').hidden) $('status').textContent = m(state.feedback.key, state.feedback.values)
+  if (state.bd && state.view === 'breakdown') renderBreakdownView(true)
+  if (state.bdFeedback && !$('bd-status').hidden) $('bd-status').textContent = breakdownStatusText()
+}
+
+async function readUsageLanguage() {
+  const requestId = ++localeRead
+  try {
+    const saved = await host?.settings?.get?.('interfaceLanguage')
+    if (requestId === localeRead) showLanguage(saved)
+  } catch {
+    // При сбое чтения оставляем последний применённый язык.
+  }
+}
+
+function bindLanguage() {
+  const picker = $('interface-language')
+  if (!picker) return
+  showLanguage(panelLanguage)
+  picker.addEventListener('change', async () => {
+    const next = usageLanguage(picker.value)
+    const requestId = ++localeRead
+    picker.disabled = true
+    try {
+      if (host?.settings?.set) await host.settings.set('interfaceLanguage', next)
+      else if (host) throw new Error('setting unavailable')
+      if (requestId === localeRead) showLanguage(next)
+    } catch {
+      picker.value = panelLanguage
+      $('live').textContent = m('saveLanguageError')
+    } finally {
+      picker.disabled = false
+    }
+  })
+  void readUsageLanguage()
+}
 
 const $ = (id) => document.getElementById(id)
 const host = globalThis.orca
@@ -1456,25 +2297,25 @@ const NOTE_KEY = 'usage-insights.prices-note.1.2.0'
 
 function money(n) {
   const v = Number(n) || 0
-  return '$' + (v >= 1000 ? Math.round(v).toLocaleString('en-US') : v.toFixed(2))
+  return usageMoney(panelLanguage, v, v >= 1000 ? 0 : 2)
 }
 // One decimal, never rounding up to 100.0% unless it is exactly 100%.
 function pct1(x) {
   const v = (Number(x) || 0) * 100
   const shown = v >= 100 ? 100 : Math.min(99.9, Math.round(v * 10) / 10)
-  return `${shown.toFixed(1)}%`
+  return panelNumber(shown / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }
 function pct(x) {
-  return `${Math.round((Number(x) || 0) * 100)}%`
+  return panelNumber(Number(x) || 0, { style: 'percent', maximumFractionDigits: 0 })
 }
 function prettyDay(day) {
-  return new Date(day + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return new Date(day + 'T00:00:00').toLocaleDateString(panelLanguage, { month: 'short', day: 'numeric' })
 }
 
 async function request(name, input) {
   if (host?.plugin?.request) return host.plugin.request(name, input, { timeoutMs: 120000 })
   if (globalThis.__USAGE_PREVIEW__) return globalThis.__USAGE_PREVIEW__(name, input)
-  throw new Error('Orca host is not available.')
+  throw new Error(m('noHost'))
 }
 
 // Breakdown splits cost, so it takes the dates but not the model or cache-token options.
@@ -1505,11 +2346,12 @@ async function load(kind = 'usage.report') {
   }
   try {
     state.report = await request(kind, filterInput({ usage: true }))
+    state.feedback = null
     render()
     if (state.view === 'breakdown') setTimeout(() => loadBreakdown(), 0)
-    $('live').textContent = kind === 'usage.refresh' ? `Refreshed. ${compact(state.report.totals.total)} tokens in range.` : ''
+    $('live').textContent = kind === 'usage.refresh' ? m('refreshed', { total: localizedCompact(state.report.totals.total) }) : ''
   } catch (err) {
-    showStatus(`Couldn't load usage: ${err?.message || err}`, true)
+    showStatus('loadError', { error: err?.message || err })
   } finally {
     state.busy = false
     $('refresh').classList.remove('spin')
@@ -1524,12 +2366,13 @@ async function load(kind = 'usage.report') {
   }
 }
 
-function showStatus(text, isError = false) {
+function showStatus(key, values) {
+  state.feedback = { key, values }
   const el = $('status')
-  el.textContent = text
-  el.classList.toggle('error', isError)
+  el.textContent = m(key, values)
+  el.classList.toggle('error', true)
   el.hidden = false
-  if (isError || !state.report) $('content').hidden = true
+  $('content').hidden = true
 }
 
 function tile(label, value, sub = '', extra = '') {
@@ -1541,40 +2384,40 @@ function tile(label, value, sub = '', extra = '') {
 function cacheTile(t) {
   const hit = t.cacheHitRate ?? t.cacheReuseRate
   const parts = [
-    { label: 'Cache read', value: t.cacheRead || 0, color: TOKEN_COLORS.cacheRead },
-    { label: 'Cache write', value: t.cacheWrite || 0, color: TOKEN_COLORS.cacheWrite },
-    { label: 'Uncached input', value: t.input || 0, color: TOKEN_COLORS.input },
+    { label: m('cacheRead'), value: t.cacheRead || 0, color: TOKEN_COLORS.cacheRead },
+    { label: m('cacheWrite'), value: t.cacheWrite || 0, color: TOKEN_COLORS.cacheWrite },
+    { label: m('uncached'), value: t.input || 0, color: TOKEN_COLORS.input },
   ]
   const tip = esc(JSON.stringify({
-    title: 'Cache',
+    title: m('cache'),
     rows: [
-      ['', 'As recorded, whether or not totals include cache tokens'],
-      ['Hit rate', pct1(hit)],
-      ['', 'read ÷ (read + write + uncached)'],
-      ['Reuse', pct1(t.cacheReuseRate)],
-      ['', 'read ÷ (read + uncached)'],
+      ['', m('cacheRecorded')],
+      [m('cacheHitRate'), pct1(hit)],
+      ['', m('cacheHitFormula')],
+      [m('reuse'), pct1(t.cacheReuseRate)],
+      ['', m('cacheReuseFormula')],
       ...parts.map((p) => [p.label, p.value]),
     ],
   }))
-  return `<div class="tile tile-cache" data-tip="${tip}" tabindex="0" aria-label="Cache hit rate ${pct1(hit)}, reuse ${pct1(t.cacheReuseRate)}">
-    <span class="label">Cache hit rate</span>
+  return `<div class="tile tile-cache" data-tip="${tip}" tabindex="0" aria-label="${esc(m('cacheAria', { hit: pct1(hit), reuse: pct1(t.cacheReuseRate) }))}">
+    <span class="label">${esc(m('cacheHitRate'))}</span>
     <span class="value">${pct1(hit)}</span>
     <div class="meter">${segmentBar(parts, { width: 200, height: 6, id: 'cache-meter' })}</div>
-    <span class="sub">${pct1(t.cacheReuseRate)} reuse · ${compact(t.cacheWrite)} written</span>
+    <span class="sub">${esc(m('cacheSub', { reuse: pct1(t.cacheReuseRate), written: localizedCompact(t.cacheWrite) }))}</span>
   </div>`
 }
 
 // Non-default filters, shown as removable chips beside the Filters button and counted on it.
 function activeFilters() {
   const out = []
-  if (state.scope !== 'all') out.push({ key: 'scope', label: 'Worktrees only' })
+  if (state.scope !== 'all') out.push({ key: 'scope', label: m('worktreeOnly') })
   if (state.provider !== 'all') out.push({ key: 'provider', label: PROVIDER_LABELS[state.provider] || state.provider })
   if (state.host !== 'all') out.push({ key: 'host', label: hostLabel(state.host) })
   if (state.range === 'custom') out.push({ key: 'range', label: state.startDate === state.endDate ? state.startDate : `${state.startDate} – ${state.endDate}` })
   // Breakdown splits cost by what it went on, so the model and cache-token options don't apply there.
   if (state.view !== 'breakdown') {
-    if (state.models !== null) out.push({ key: 'models', label: state.models.length ? `Models: ${state.models.join(', ')}` : 'No models selected' })
-    if (!state.cache) out.push({ key: 'cache', label: 'No cache tokens' })
+    if (state.models !== null) out.push({ key: 'models', label: state.models.length ? m('selectedModels', { models: state.models.join(', ') }) : m('noModelsSelected') })
+    if (!state.cache) out.push({ key: 'cache', label: m('noCacheTokens') })
   }
   return out
 }
@@ -1582,10 +2425,10 @@ function activeFilters() {
 function renderChips() {
   const list = activeFilters()
   const x = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
-  $('chips').innerHTML = list.map((f) => `<button class="chip" data-clear="${f.key}" aria-label="Remove filter: ${esc(f.label)}">${esc(f.label)}${x}</button>`).join('')
+  $('chips').innerHTML = list.map((f) => `<button class="chip" data-clear="${f.key}" aria-label="${esc(m('removeFilter', { label: f.label }))}">${esc(f.label)}${x}</button>`).join('')
   $('filters-count').hidden = !list.length
   $('filters-count').textContent = String(list.length)
-  $('filters-btn').setAttribute('aria-label', list.length ? `Filters, ${list.length} active` : 'Filters')
+  $('filters-btn').setAttribute('aria-label', list.length ? m('activeFilterCount', { count: panelNumber(list.length) }) : m('filters'))
 }
 
 // Clears one filter (or all). Every filter is part of the worker query, the cache-token option included.
@@ -1640,16 +2483,16 @@ function setMenu(open) {
 }
 
 function hostLabel(h) {
-  return h === 'local' ? 'This machine' : String(h).replace(/^ssh:/, '')
+  return h === 'local' ? m('sourceLocal') : String(h).replace(/^ssh:/, '')
 }
 
 function ago(iso) {
-  if (!iso) return 'never'
+  if (!iso) return m('never')
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000))
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.round(s / 60)} min ago`
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`
-  return `${Math.round(s / 86400)} d ago`
+  if (s < 60) return m('justNow')
+  if (s < 3600) return m('minutesAgo', { count: panelNumber(Math.round(s / 60)) })
+  if (s < 86400) return m('hoursAgo', { count: panelNumber(Math.round(s / 3600)) })
+  return m('daysAgo', { count: panelNumber(Math.round(s / 86400)) })
 }
 
 const SOURCE_ICONS = {
@@ -1657,15 +2500,16 @@ const SOURCE_ICONS = {
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   ssh: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
 }
-const STATE_WORDS = { empty: 'No transcripts', off: 'Turned off', ok: 'Up to date', warning: 'Warning', error: 'Error', idle: 'Ready to sync', loading: 'Loading…' }
+const STATE_WORDS = { empty: 'sourceNoTranscripts', off: 'sourceOff', ok: 'sourceUpdated', warning: 'sourceWarning', error: 'sourceError', idle: 'sourceReady', loading: 'sourceLoading' }
 
 // Labels name the transcript root; they never claim which subscription or account a history belongs to.
 function sourceLabel(source) {
+  if (source.kind === 'local') return m('sourceLocal')
   if (source.kind !== 'folder') return source.label
-  const provider = source.provider === 'claude' ? 'Claude' : PROVIDER_LABELS[source.provider] || source.provider || 'Transcripts'
+  const provider = source.provider === 'claude' ? 'Claude' : PROVIDER_LABELS[source.provider] || source.provider || m('sourceTranscripts')
   const parts = String(source.path || source.label || '').split(/[\\/]+/).filter(Boolean)
-  const name = parts.at(-1) || 'root'
-  const type = { orca: 'Orca root', default: 'Default', environment: 'Env root', extra: 'Folder' }[source.source] || 'Folder'
+  const name = parts.at(-1) || m('sourceRoot')
+  const type = m({ orca: 'sourceOrca', default: 'sourceDefault', environment: 'sourceEnv', extra: 'sourceFolder' }[source.source] || 'sourceFolder')
   let id = name
   if (source.source === 'orca') id = (name === 'home' ? parts.at(-2) || name : name).slice(0, 8)
   else if (name === 'home' || name === 'claude' || name === 'codex') id = parts.slice(-2).join('/')
@@ -1685,19 +2529,19 @@ function renderSources(r) {
   if (!list.length) return
   const pill = (s) => {
     const state = STATE_WORDS[s.state] ? s.state : 'ok'
-    const empty = s.provider === 'opencode' ? 'no database' : 'no transcripts'
-    const meta = state === 'idle' ? 'sync on demand' : state === 'off' ? 'turned off' : state === 'empty' ? empty : state === 'loading' ? 'connecting…' : state === 'error' ? 'failed' : state === 'warning' ? (s.message || 'check settings').toLowerCase().replace(/\.$/, '') : `${compact(s.records || 0)} turns · ${ago(s.lastScanAt)}`
-    const detail = [s.path || '', s.source ? `Source: ${s.source}` : '', state === 'empty' ? empty.replace(/^no /, 'No ') : STATE_WORDS[state], s.message, s.files !== undefined ? `${s.files} files` : '', s.ms ? `scanned in ${s.ms} ms` : '', s.latestRecordAt ? `Latest recorded usage: ${new Date(s.latestRecordAt).toLocaleString()}` : ''].filter(Boolean).join(' · ')
+    const empty = s.provider === 'opencode' ? m('sourceNoDb') : m('sourceNoTranscripts')
+    const meta = state === 'idle' ? m('sourceIdle') : state === 'off' ? m('sourceOff') : state === 'empty' ? empty : state === 'loading' ? m('sourceFetching') : state === 'error' ? m('sourceFailed') : state === 'warning' ? (s.message || m('sourceCheck')).toLowerCase().replace(/\.$/, '') : `${m('sourceTurns', { count: localizedCompact(s.records || 0) })} · ${ago(s.lastScanAt)}`
+    const detail = [s.path || '', s.source ? m('source', { name: s.source }) : '', state === 'empty' ? empty.replace(/^no /, 'No ') : m(STATE_WORDS[state]), s.message, s.files !== undefined ? m('sourceFiles', { count: panelNumber(s.files) }) : '', s.ms ? m('sourceScanned', { ms: panelNumber(s.ms) }) : '', s.latestRecordAt ? m('sourceLatest', { at: new Date(s.latestRecordAt).toLocaleString(panelLanguage) }) : ''].filter(Boolean).join(' · ')
     const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOURCE_ICONS[s.kind] || SOURCE_ICONS.local}</svg>`
     const label = sourceLabel(s)
     const inner = `${icon}<span class="state" aria-hidden="true"></span><span class="name">${esc(label)}</span><span class="meta">${esc(meta)}</span>`
     if (s.kind === 'ssh') {
-      const action = `Sync ${label} over SSH`
+      const action = m('sourceSsh', { label })
       return `<button type="button" class="src ${state}" data-ssh-id="${esc(s.id)}"${state === 'loading' ? ' disabled' : ''} title="${esc(`${action} · ${detail}`)}" aria-label="${esc(`${action}. ${detail}`)}">${inner}</button>`
     }
     if (s.kind === 'folder' && s.path) {
       const on = state !== 'off'
-      const action = on ? 'Click to leave this folder out' : 'Click to count this folder again'
+      const action = on ? m('sourceExclude') : m('sourceInclude')
       return `<button type="button" class="src ${state}" data-source-path="${esc(s.path)}" aria-pressed="${on}" title="${esc(`${detail} · ${action}`)}" aria-label="${esc(`${label}: ${detail}. ${action}`)}">${inner}</button>`
     }
     return `<span class="src ${state}" title="${esc(detail)}" aria-label="${esc(`${label}: ${detail}`)}">${inner}</span>`
@@ -1706,13 +2550,16 @@ function renderSources(r) {
   const prominent = list.filter((s) => !healthy.includes(s))
   const warnings = folders.length - healthy.length
   const off = folders.filter((s) => s.state === 'off').length
-  const roots = healthy.length ? `<details class="source-details"${wasOpen ? ' open' : ''}><summary>${folders.length} local ${folders.length === 1 ? 'source' : 'sources'}${off ? ` · ${off} off` : ''}${warnings ? ` · ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}` : ''}</summary><div class="source-roots">${healthy.map(pill).join('')}</div></details>` : ''
-  const hint = multi ? '' : '<span class="hint">Click a folder to leave it out. Add folders or SSH hosts in Settings → Plugins → Usage Insights.</span>'
+  const sourceSummary = [panelCount('localSources', folders.length)]
+  if (off) sourceSummary.push(m('disabledSources', { count: panelNumber(off) }))
+  if (warnings) sourceSummary.push(panelCount('sourceWarnings', warnings))
+  const roots = healthy.length ? `<details class="source-details"${wasOpen ? ' open' : ''}><summary>${esc(sourceSummary.join(' · '))}</summary><div class="source-roots">${healthy.map(pill).join('')}</div></details>` : ''
+  const hint = multi ? '' : `<span class="hint">${esc(m('sourcesHint'))}</span>`
   el.innerHTML = prominent.map(pill).join('') + roots + hint
   const problems = list.filter((s) => s.state === 'error' || s.state === 'warning')
   const notes = []
-  if (r.scopeError) notes.push(`${r.scopeError.replace(/\.?$/, '.')} Showing all usage instead.`)
-  for (const s of problems) notes.push(`${sourceLabel(s)}: ${s.message || STATE_WORDS[s.state]}`)
+  if (r.scopeError) notes.push(m('scopeFallback', { error: r.scopeError.replace(/\.?$/, '.') }))
+  for (const s of problems) notes.push(`${sourceLabel(s)}: ${s.message || m(STATE_WORDS[s.state])}`)
   $('notice').hidden = !notes.length
   $('notice').textContent = notes.join('  ·  ')
 }
@@ -1724,8 +2571,12 @@ function renderModels(r) {
   const shown = choices.filter((model) => model.toLowerCase().includes(query))
   const focusedModel = document.activeElement?.dataset?.model
   $('models-all').setAttribute('aria-pressed', String(state.models === null))
-  $('models').innerHTML = shown.length ? shown.map((model) => `<label class="model-option"><input type="checkbox" data-model="${esc(model)}"${state.models === null || state.models.includes(model) ? ' checked' : ''}><span>${esc(model)}</span></label>`).join('') : '<p class="muted model-empty">No matching models.</p>'
+  $('models').innerHTML = shown.length ? shown.map((model) => `<label class="model-option"><input type="checkbox" data-model="${esc(model)}"${state.models === null || state.models.includes(model) ? ' checked' : ''}><span>${esc(model)}</span></label>`).join('') : `<p class="muted model-empty">${esc(m('noMatchingModels'))}</p>`
   if (focusedModel) [...$('models').querySelectorAll('input')].find((el) => el.dataset.model === focusedModel)?.focus()
+}
+
+function renderDateError() {
+  $('date-error').textContent = m('invalidDates', { minimum: MIN_USAGE_DATE })
 }
 
 function applyDates() {
@@ -1733,8 +2584,8 @@ function applyDates() {
   const endDate = $('end-date').value
   try {
     normalizeQuery({ range: 'custom', startDate, endDate })
-  } catch (err) {
-    $('date-error').textContent = `Pick a start date on or after ${MIN_USAGE_DATE} and an end date no later than today, with the start on or before the end (${err.message}).`
+  } catch {
+    renderDateError()
     $('date-error').hidden = false
     $('start-date').setAttribute('aria-invalid', 'true')
     $('end-date').setAttribute('aria-invalid', 'true')
@@ -1751,7 +2602,7 @@ function applyDates() {
 }
 
 function timeZoneName() {
-  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time' } catch { return 'local time' }
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || m('localTime') } catch { return m('localTime') }
 }
 
 async function syncSource(button) {
@@ -1761,7 +2612,7 @@ async function syncSource(button) {
     await request('sources.sync', { id: button.dataset.sshId })
     await load()
   } catch (err) {
-    showStatus(`Couldn't sync SSH source: ${err?.message || err}`, true)
+    showStatus('sourceSyncFailed', { error: err?.message || err })
   } finally {
     button.disabled = false
   }
@@ -1775,11 +2626,11 @@ async function toggleSource(button) {
   button.disabled = true
   try {
     await request('sources.toggle', { path, enabled })
-    $('live').textContent = enabled ? 'Folder counted again.' : 'Folder left out.'
+    $('live').textContent = m(enabled ? 'sourceEnabled' : 'sourceDisabled')
     await load()
     if (state.view === 'breakdown') loadBreakdown()
   } catch (err) {
-    showStatus(`Couldn't change the folder: ${err?.message || err}`, true)
+    showStatus('sourceToggleFailed', { error: err?.message || err })
     button.disabled = false
   }
 }
@@ -1803,14 +2654,14 @@ function render() {
   const bh = hero.clientHeight || 112
   // One art pixel ≈ 3.3 screen px, so the scene fills any panel width without cropping.
   $('banner').innerHTML = pixelBanner(r, { h: 34, w: Math.max(80, Math.min(400, Math.round((34 * bw) / bh))) })
-  $('updated').textContent = `Updated ${new Date(r.generatedAt).toLocaleString()}`
-  $('hero-total').textContent = compact(shownTotal)
-  $('hero-total').title = `${shownTotal.toLocaleString('en-US')} tokens`
+  $('updated').textContent = m('updated', { time: new Date(r.generatedAt).toLocaleString(panelLanguage) })
+  $('hero-total').textContent = localizedCompact(shownTotal)
+  $('hero-total').title = m('tokensTotal', { total: panelNumber(shownTotal) })
   const zone = timeZoneName()
-  const span = r.startDate && r.endDate ? (r.startDate === r.endDate ? r.startDate : `${r.startDate} – ${r.endDate}`) : 'All history'
-  $('selection-summary').textContent = `${span} · ${zone} · ${includeCache ? 'Includes cache tokens' : 'Excludes cache tokens'} · all accounts combined`
-  $('date-hint').textContent = `Inclusive local dates (${zone}). Use the same date for one day.`
-  $('hero-sub').textContent = `tokens · ${money(t.costUsd)}${t.hasUnpriced ? '+' : ''} est.`
+  const span = r.startDate && r.endDate ? (r.startDate === r.endDate ? r.startDate : `${r.startDate} – ${r.endDate}`) : m('allHistory')
+  $('selection-summary').textContent = `${span} · ${zone} · ${m(includeCache ? 'includesCache' : 'excludesCache')} · ${m('combined')}`
+  $('date-hint').textContent = m('dateLocalHint', { zone })
+  $('hero-sub').textContent = m('estInline', { cost: money(t.costUsd) + (t.hasUnpriced ? '+' : '') })
 
   // Controls reflect state.
   for (const b of $('ranges').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.range === state.range))
@@ -1824,10 +2675,10 @@ function render() {
   const opt = (attr, value, label, checked) => `<button role="radio" data-${attr}="${esc(value)}" aria-checked="${checked}"><span class="dot" aria-hidden="true"></span><span><b>${esc(label)}</b></span></button>`
   const showHosts = hosts.length > 1 || state.host !== 'all'
   $('sec-hosts').hidden = !showHosts
-  $('hosts').innerHTML = showHosts ? ['all', ...hosts].map((h) => opt('host', h, h === 'all' ? 'All machines' : hostLabel(h), h === state.host)).join('') : ''
+  $('hosts').innerHTML = showHosts ? ['all', ...hosts].map((h) => opt('host', h, h === 'all' ? m('allMachines') : hostLabel(h), h === state.host)).join('') : ''
   const showProviders = providers.length > 1 || state.provider !== 'all'
   $('sec-providers').hidden = !showProviders
-  $('providers').innerHTML = showProviders ? ['all', ...providers].map((p) => opt('provider', p, p === 'all' ? 'All providers' : PROVIDER_LABELS[p] || p, p === state.provider)).join('') : ''
+  $('providers').innerHTML = showProviders ? ['all', ...providers].map((p) => opt('provider', p, p === 'all' ? m('allProviders') : PROVIDER_LABELS[p] || p, p === state.provider)).join('') : ''
   for (const b of $('scope').querySelectorAll('button')) b.setAttribute('aria-checked', String(b.dataset.scope === state.scope))
   $('cache').checked = state.cache
   renderModels(r)
@@ -1837,30 +2688,30 @@ function render() {
   const empty = t.turns === 0
   $('status').hidden = !empty || state.view === 'breakdown'
   if (empty) {
-    $('status').textContent = 'No recorded usage matches these dates and filters. Try another range, choose All models, or reset the filters.'
+    $('status').textContent = m('noUsage')
     $('status').classList.remove('error')
   }
   $('content').hidden = state.view === 'breakdown'
 
   const daySpark = sparkline(r.daily.map((d) => keys.reduce((s, k) => s + (d[k] || 0), 0)))
   $('tiles').innerHTML = [
-    tile('Tokens', compact(shownTotal), `${compact(t.input)} in · ${compact(t.output)} out`, `<div class="spark-wrap">${daySpark}</div>`),
-    tile('Est. cost', money(t.costUsd) + (t.hasUnpriced ? '+' : ''), t.hasUnpriced ? 'some models unpriced' : 'at API list prices'),
-    tile('Today', compact(r.today.total), r.today.costUsd == null ? '—' : money(r.today.costUsd)),
+    tile(m('tokens'), localizedCompact(shownTotal), m('inOut', { input: localizedCompact(t.input), output: localizedCompact(t.output) }), `<div class="spark-wrap">${daySpark}</div>`),
+    tile(m('estimated'), money(t.costUsd) + (t.hasUnpriced ? '+' : ''), t.hasUnpriced ? m('someUnpriced') : m('listPrices')),
+    tile(m('today'), localizedCompact(r.today.total), r.today.costUsd == null ? '—' : money(r.today.costUsd)),
     cacheTile(t),
-    tile('Sessions / turns', `${t.sessions.toLocaleString()} / ${t.turns.toLocaleString()}`),
-    tile('Streak', `${r.streak.current} day${r.streak.current === 1 ? '' : 's'}`, `longest ${r.streak.longest}`),
+    tile(m('sessionTurns'), `${t.sessions.toLocaleString(panelLanguage)} / ${t.turns.toLocaleString(panelLanguage)}`),
+    tile(m('streak'), m('days_' + new Intl.PluralRules(panelLanguage).select(r.streak.current), { count: panelNumber(r.streak.current) }), m('longest', { days: panelNumber(r.streak.longest) })),
   ].join('')
 
   const isCost = state.metric === 'cost'
   if (isCost) {
-    $('daily-sub').textContent = 'Estimated cost by day, at API list prices.'
-    $('daily').innerHTML = stackedBars(r.daily, { keys: ['costUsd'], colors: { costUsd: 'var(--s1)' }, labels: { costUsd: 'Cost' }, fmt: money, width: widthOf('daily'), height: 190 })
-    $('daily-legend').innerHTML = legendItem('var(--s1)', 'Cost', money(t.costUsd))
+    $('daily-sub').textContent = m('dayCost')
+    $('daily').innerHTML = stackedBars(r.daily, { keys: ['costUsd'], colors: { costUsd: 'var(--s1)' }, labels: { costUsd: m('cost') }, fmt: money, width: widthOf('daily'), height: 190 })
+    $('daily-legend').innerHTML = legendItem('var(--s1)', m('cost'), money(t.costUsd))
   } else {
-    $('daily-sub').textContent = includeCache ? 'Input, output, cache read and cache write by day.' : 'Input and output by day (cache tokens left out of every total).'
+    $('daily-sub').textContent = includeCache ? m('dayAll') : m('dayUncached')
     $('daily').innerHTML = stackedBars(r.daily, { keys, width: widthOf('daily'), height: 190 })
-    $('daily-legend').innerHTML = keys.map((k) => legendItem(TOKEN_COLORS[k], TOKEN_LABELS[k], compact(t[k]))).join('')
+    $('daily-legend').innerHTML = keys.map((k) => legendItem(TOKEN_COLORS[k], m(k), localizedCompact(t[k]))).join('')
   }
   renderOverview(r, keys, widthOf)
   renderBreakdown(r)
@@ -1868,13 +2719,13 @@ function render() {
   syncRadioTabs()
   positionMenu()
 
-  $('peak').textContent = r.peakDay ? `Best: ${prettyDay(r.peakDay.day)} · ${compact(r.peakDay.total)}` : ''
+  $('peak').textContent = r.peakDay ? m('breakdownPeak', { day: prettyDay(r.peakDay.day), total: localizedCompact(r.peakDay.total) }) : ''
   $('calendar').innerHTML = calendarHeatmap(r.calendar)
   $('punch').innerHTML = punchCard(r.punchCard)
 
-  const segs = keys.map((k) => ({ label: TOKEN_LABELS[k], value: t[k] || 0, color: TOKEN_COLORS[k] }))
+  const segs = keys.map((k) => ({ label: m(k), value: t[k] || 0, color: TOKEN_COLORS[k] }))
   $('donut').innerHTML = donut(segs)
-  $('mix-legend').innerHTML = segs.map((s) => legendItem(s.color, s.label, `${compact(s.value)} · ${shownTotal ? ((s.value / shownTotal) * 100).toFixed(1) : '0.0'}%`)).join('')
+  $('mix-legend').innerHTML = segs.map((s) => legendItem(s.color, s.label, `${localizedCompact(s.value)} · ${shownTotal ? pct1(s.value / shownTotal) : pct1(0)}`)).join('')
 
   $('projects').innerHTML = hBars(r.byProject.map((p) => ({ label: p.project, value: p.total })), { width: widthOf('projects') })
 }
@@ -1883,37 +2734,37 @@ function render() {
 function renderOverview(r, keys, widthOf) {
   const t = r.totals
   const isCost = state.metric === 'cost'
-  const fmt = isCost ? money : compact
-  $('ov-total').textContent = isCost ? money(t.costUsd) + (t.hasUnpriced ? '+' : '') : compact(keys.reduce((a, k) => a + (t[k] || 0), 0))
-  $('ov-sessions').textContent = `${t.sessions.toLocaleString()} sessions · ${t.turns.toLocaleString()} turns`
+  const fmt = isCost ? money : localizedCompact
+  $('ov-total').textContent = isCost ? money(t.costUsd) + (t.hasUnpriced ? '+' : '') : localizedCompact(keys.reduce((a, k) => a + (t[k] || 0), 0))
+  $('ov-sessions').textContent = m('sessionsTurns', { sessions: panelNumber(t.sessions), turns: panelNumber(t.turns) })
   $('ov-providers').innerHTML = (r.byProvider || []).map((p, i) => {
-    const sessions = p.sessions !== undefined ? `<small>${p.sessions.toLocaleString()} sessions</small>` : ''
-    const amount = isCost ? (p.costUsd == null ? 'unpriced' : money(p.costUsd)) : compact(p.total)
-    const other = isCost ? `${compact(p.total)} tokens` : p.costUsd == null ? 'cost unpriced' : money(p.costUsd)
-    return `<li><span class="sw" style="background:${providerColor(p.provider, i)}"></span><span class="name">${esc(PROVIDER_LABELS[p.provider] || p.provider)}${sessions}</span><span class="amt">${esc(amount)}</span><span class="meta">${pct(p.share)} of tokens · ${esc(other)}</span></li>`
+    const sessions = p.sessions !== undefined ? `<small>${esc(m('sessionsCount', { count: panelNumber(p.sessions) }))}</small>` : ''
+    const amount = isCost ? (p.costUsd == null ? m('unpriced') : money(p.costUsd)) : localizedCompact(p.total)
+    const other = isCost ? m('tokensTotal', { total: localizedCompact(p.total) }) : p.costUsd == null ? m('costUnpriced') : money(p.costUsd)
+    return `<li><span class="sw" style="background:${providerColor(p.provider, i)}"></span><span class="name">${esc(PROVIDER_LABELS[p.provider] || p.provider)}${sessions}</span><span class="amt">${esc(amount)}</span><span class="meta">${esc(m('tokensShare', { percent: pct(p.share) }))} · ${esc(other)}</span></li>`
   }).join('')
   const byHost = r.byHost || []
   $('ov-hosts').hidden = byHost.length < 2
   $('ov-hosts').innerHTML = byHost.length < 2 ? '' : byHost.map((h) => {
-    const amount = isCost ? (h.costUsd == null ? 'unpriced' : money(h.costUsd)) : compact(h.total)
-    return `<li><span class="sw" style="background:var(--muted-fg)"></span><span class="name">${esc(hostLabel(h.host))}<small>${(h.sessions ?? 0).toLocaleString()} sessions</small></span><span class="amt">${esc(amount)}</span><span class="meta">${pct(h.share)} of tokens</span></li>`
+    const amount = isCost ? (h.costUsd == null ? m('unpriced') : money(h.costUsd)) : localizedCompact(h.total)
+    return `<li><span class="sw" style="background:var(--muted-fg)"></span><span class="name">${esc(hostLabel(h.host))}<small>${esc(m('sessionsCount', { count: panelNumber(h.sessions ?? 0) }))}</small></span><span class="amt">${esc(amount)}</span><span class="meta">${esc(m('tokensShare', { percent: pct(h.share) }))}</span></li>`
   }).join('')
-  $('trend-title').textContent = isCost ? 'Daily cost by provider' : 'Daily tokens by provider'
+  $('trend-title').textContent = isCost ? m('costProvider') : m('tokensProvider')
   const all = r.seriesByProvider || [{ provider: r.byProvider?.[0]?.provider || 'claude', daily: r.daily }]
   const live = all.filter((s) => s.daily.some((d) => d.total > 0))
   const series = live.length ? live : all
-  $('trend').innerHTML = areaTrend(series, { metric: isCost ? 'costUsd' : 'total', fmt, axisFmt: isCost ? (v) => '$' + compact(v) : compact, width: widthOf('trend'), height: 210 })
+  $('trend').innerHTML = areaTrend(series, { metric: isCost ? 'costUsd' : 'total', fmt, axisFmt: isCost ? (v) => '$' + localizedCompact(v) : localizedCompact, width: widthOf('trend'), height: 210 })
   const cells = [
-    ['Processed tokens', compact(t.total)],
-    ...(keys.includes('cacheRead') ? [['Cache read', compact(t.cacheRead)], ['Cache write', compact(t.cacheWrite)]] : []),
-    ['Uncached input', compact(t.input)],
-    ['Output', compact(t.output)],
-    ['Cache savings', t.cacheSavingsUsd === undefined ? '—' : money(t.cacheSavingsUsd)],
+    [m('processed'), localizedCompact(t.total)],
+    ...(keys.includes('cacheRead') ? [[m('cacheRead'), localizedCompact(t.cacheRead)], [m('cacheWrite'), localizedCompact(t.cacheWrite)]] : []),
+    [m('uncached'), localizedCompact(t.input)],
+    [m('output'), localizedCompact(t.output)],
+    [m('cacheSavings'), t.cacheSavingsUsd === undefined ? '—' : money(t.cacheSavingsUsd)],
   ]
   $('totals').innerHTML = cells.map(([k, v]) => `<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')
-  const segs = keys.map((k) => ({ label: TOKEN_LABELS[k], value: t[k] || 0, color: TOKEN_COLORS[k] }))
+  const segs = keys.map((k) => ({ label: m(k), value: t[k] || 0, color: TOKEN_COLORS[k] }))
   $('typebar').innerHTML = segmentBar(segs, { width: widthOf('typebar'), id: 'typebar' })
-  $('type-legend').innerHTML = segs.map((s) => legendItem(s.color, s.label, compact(s.value))).join('')
+  $('type-legend').innerHTML = segs.map((s) => legendItem(s.color, s.label, localizedCompact(s.value))).join('')
 }
 
 // Ranked table by model or by day, or every date x model pair with exact counts. The thin line under each
@@ -1923,7 +2774,7 @@ function renderBreakdown(r) {
   const byModel = state.breakdown === 'model'
   const detailed = state.breakdown === 'day-model'
   const includeCache = r.includeCache ?? state.cache
-  const exact = (n) => Number(n || 0).toLocaleString('en-US')
+  const exact = (n) => Number(n || 0).toLocaleString(panelLanguage)
   const text = (a, b) => (a < b ? -1 : a > b ? 1 : 0)
   const modelCompare = (a, b) => text(String(a.model ?? a.name ?? ''), String(b.model ?? b.name ?? '')) || text(String(a.provider ?? ''), String(b.provider ?? ''))
   const dateCompare = (a, b) => text(String(a.day ?? ''), String(b.day ?? ''))
@@ -1938,17 +2789,15 @@ function renderBreakdown(r) {
     return rows
   }
   $('rank-sort').value = state.sort
-  $('rank-note').textContent = detailed
-    ? `Exact token counts as recorded. Total ${includeCache ? 'includes' : 'excludes'} cache tokens.`
-    : `Totals ${includeCache ? 'include' : 'exclude'} cache tokens. Hover a token count for its exact value.`
+  $('rank-note').textContent = m(detailed ? 'rankNoteExact' : 'rankNoteHover', { cache: m(includeCache ? 'rankCacheIncluded' : 'rankCacheExcluded') })
   $('breakdown').classList.toggle('detail', detailed)
   if (detailed) {
     const rows = sortRows((r.byDayModel || []).map((row) => ({ ...row, tokens: row.total })))
-    const columns = ['Date', 'Provider', 'Model', 'Input', 'Output', 'Cache read', 'Cache write', 'Total', 'Cost']
-    const head = `<thead><tr>${columns.map((label) => `<th scope="col">${label}</th>`).join('')}</tr></thead>`
+    const columns = ['date', 'provider', 'model', 'input', 'output', 'cacheRead', 'cacheWrite', 'total', 'cost'].map((key) => m(key))
+    const head = `<thead><tr>${columns.map((label) => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>`
     const body = rows.length
       ? rows.map((row) => `<tr><td>${esc(row.day)}</td><td>${esc(PROVIDER_LABELS[row.provider] || row.provider)}</td><td>${esc(row.model)}</td>${['input', 'output', 'cacheRead', 'cacheWrite', 'total'].map((key) => `<td>${esc(exact(row[key]))}</td>`).join('')}<td${row.costUsd == null ? ' class="muted"' : ''}>${row.costUsd == null ? '—' : money(row.costUsd)}</td></tr>`).join('')
-      : `<tr><td colspan="${columns.length}" class="muted">No recorded usage matches these dates and filters.</td></tr>`
+      : `<tr><td colspan="${columns.length}" class="muted">${esc(m('rankNoUsage'))}</td></tr>`
     $('breakdown').innerHTML = head + `<tbody>${body}</tbody>`
     return
   }
@@ -1964,15 +2813,15 @@ function renderBreakdown(r) {
   sortRows(rows)
   const key = (x) => (isCost ? x.cost ?? 0 : x.tokens)
   const top = Math.max(0, ...rows.map(key))
-  const head = `<thead><tr><th scope="col">#</th><th scope="col">${byModel ? 'Model' : 'Day'}</th><th scope="col">Cost</th><th scope="col">Share</th><th scope="col">Tokens</th></tr></thead>`
+  const head = `<thead><tr>${['rank', byModel ? 'model' : 'day', 'cost', 'tokenShareLabel', 'tokens'].map((column) => `<th scope="col">${esc(m(column))}</th>`).join('')}</tr></thead>`
   const body = rows.length
     ? rows.map((x, i) => {
         const color = byModel ? colorOf(x.provider) : 'var(--s1)'
         const width = top > 0 ? Math.max(2, (key(x) / top) * 100) : 0
         const dot = byModel && x.provider ? `<span class="sw" style="background:${color}"></span>` : ''
-        return `<tr><td class="rank">${i + 1}</td><td class="name"><span class="nm">${dot}${esc(x.name)}</span><span class="share-line" style="width:${width.toFixed(1)}%;background:${color}"></span></td><td${x.cost == null ? ' class="muted"' : ''}>${x.cost == null ? '—' : money(x.cost)}</td><td class="muted">${x.share < 0.001 && x.share > 0 ? '&lt;0.1%' : (x.share * 100).toFixed(1) + '%'}</td><td title="${esc(exact(x.tokens))} tokens">${esc(compact(x.tokens))}</td></tr>`
+        return `<tr><td class="rank">${i + 1}</td><td class="name"><span class="nm">${dot}${esc(x.name)}</span><span class="share-line" style="width:${width.toFixed(1)}%;background:${color}"></span></td><td${x.cost == null ? ' class="muted"' : ''}>${x.cost == null ? '—' : money(x.cost)}</td><td class="muted">${esc(x.share < 0.001 && x.share > 0 ? `<${pct1(0.001)}` : pct1(x.share))}</td><td title="${esc(m('tokensTotal', { total: exact(x.tokens) }))}">${esc(localizedCompact(x.tokens))}</td></tr>`
       }).join('')
-    : `<tr><td colspan="5" class="muted" style="text-align:center">No recorded usage matches these dates and filters.</td></tr>`
+    : `<tr><td colspan="5" class="muted" style="text-align:center">${esc(m('rankNoUsage'))}</td></tr>`
   $('breakdown').innerHTML = head + `<tbody>${body}</tbody>`
 }
 
@@ -1996,8 +2845,8 @@ function renderNote() {
   let seen = false
   try { seen = globalThis.localStorage?.getItem(NOTE_KEY) === '1' } catch {}
   const el = $('note')
-  if (seen || !el.hidden) return
-  el.innerHTML = 'Prices now come from a per-model catalog with tiers and 1-hour cache writes, so some costs differ from earlier versions. <button class="link-btn" id="note-ok">Got it</button>'
+  if (seen || state.noteDismissed) return
+  el.innerHTML = `${esc(m('olderPricing'))} <button class="link-btn" id="note-ok">${esc(m('gotIt'))}</button>`
   el.hidden = false
 }
 
@@ -2006,7 +2855,8 @@ async function loadBreakdown() {
   state.bdBusy = true
   $('bd-stale').hidden = true
   if (!state.bd) {
-    $('bd-status').textContent = 'Splitting your usage by file, command and tool… The first run reads the transcripts in this range and takes a few seconds.'
+    state.bdFeedback = { key: 'scanBreakdown' }
+    $('bd-status').textContent = m('scanBreakdown')
     $('bd-status').classList.remove('error')
     $('bd-status').hidden = false
   }
@@ -2014,7 +2864,8 @@ async function loadBreakdown() {
     const view = await request('usage.breakdown', { ...filterInput(), ...(state.bdPath.length ? { path: state.bdPath } : {}) })
     if (view?.loading) {
       const { done = 0, total = 0 } = view.loading
-      $('bd-status').textContent = `Reading transcripts… ${done.toLocaleString()} of ${total.toLocaleString()} files. This view updates when it's done.`
+      state.bdFeedback = { key: 'bdReading', values: { done, total } }
+      $('bd-status').textContent = breakdownStatusText()
       $('bd-status').classList.remove('error')
       $('bd-status').hidden = false
       state.bdLoading = true
@@ -2025,7 +2876,8 @@ async function loadBreakdown() {
     state.bdPath = view.path || []
     renderBreakdownView()
   } catch (err) {
-    $('bd-status').textContent = `Couldn't build the breakdown: ${err?.message || err}`
+    state.bdFeedback = { key: 'bdFailed', values: { error: err?.message || err } }
+    $('bd-status').textContent = breakdownStatusText()
     $('bd-status').classList.add('error')
     $('bd-status').hidden = false
   } finally {
@@ -2037,10 +2889,19 @@ async function loadBreakdown() {
   }
 }
 
-function renderBreakdownView() {
+function breakdownStatusText() {
+  const { key, values } = state.bdFeedback
+  if (key === 'bdReading') return m(key, { done: panelNumber(values.done), total: panelNumber(values.total) })
+  return m(key, values)
+}
+
+function renderBreakdownView(keepStatus = false) {
   const v = state.bd
   if (!v) return
-  $('bd-status').hidden = true
+  if (!keepStatus) {
+    state.bdFeedback = null
+    $('bd-status').hidden = true
+  }
   $('bd-body').hidden = false
   $('bd-head').innerHTML = headline(v)
   const t = tree(v)
@@ -2057,7 +2918,10 @@ function renderBreakdownView() {
 // picks before the setting is read is kept; a load that started without one (a background
 // usage.changed) is redone on the default.
 async function firstLoad() {
-  host?.settings?.onDidChange?.((change) => { if (change?.key === 'defaultRange') readDefaultRange() })
+  host?.settings?.onDidChange?.((change) => {
+    if (change?.key === 'defaultRange') readDefaultRange()
+    if (change?.key === 'interfaceLanguage') void readUsageLanguage()
+  })
   readDefaultRange()
   // A slow host doesn't hold the first report back: it loads now and moves once the setting arrives.
   const slow = globalThis.setTimeout?.(() => { if (!state.report && !state.busy) load() }, 1500)
@@ -2113,25 +2977,42 @@ async function priceAction(action) {
   if (action === 'sync') return openSync()
   try {
     await request(action === 'undo' ? 'prices.undo' : 'prices.reset')
-    $('live').textContent = action === 'undo' ? 'Previous prices restored.' : 'Bundled prices restored.'
+    $('live').textContent = action === 'undo' ? m('pricesPrevious') : m('pricesBundled')
   } catch (err) {
-    showStatus(`Couldn't change prices: ${err?.message || err}`, true)
+    showStatus('pricesFailed', { error: err?.message || err })
   }
   await loadPrices()
 }
 
+function syncChecked() {
+  return new Map([...$('sync-body').querySelectorAll('input[type=checkbox][data-key]')].map((box) => [box.dataset.key, box.checked]))
+}
+
+function renderSync(checked) {
+  const body = $('sync-body')
+  if (state.sync) body.innerHTML = syncBody(state.sync, checked)
+  else body.textContent = m('pricesFetch')
+  const feedback = state.syncFeedback
+  if (feedback) {
+    if (!state.sync) body.textContent = ''
+    body.insertAdjacentHTML('afterbegin', `<p class="status error">${esc(m(feedback.key, feedback.values))}</p>`)
+  }
+}
+
 async function openSync() {
   const dlg = $('sync-dlg')
-  $('sync-body').innerHTML = '<p class="muted">Fetching LiteLLM and models.dev…</p>'
+  state.syncFeedback = null
+  $('sync-body').textContent = m('pricesFetch')
   $('sync-apply').disabled = true
   state.sync = null
   if (!dlg.open) dlg.showModal?.()
   try {
     state.sync = await request('prices.sync')
-    $('sync-body').innerHTML = syncBody(state.sync)
+    renderSync()
     $('sync-apply').disabled = !changedSyncRows(state.sync.rows).some((r) => r.status !== 'overridden')
   } catch (err) {
-    $('sync-body').innerHTML = `<p class="status error">Couldn't fetch prices: ${esc(err?.message || err)}</p>`
+    state.syncFeedback = { key: 'pricesFetchFailed', values: { error: err?.message || err } }
+    renderSync()
   }
 }
 
@@ -2142,26 +3023,38 @@ async function applySync() {
   try {
     await request('prices.apply', { diffId: state.sync.diffId, keys })
     $('sync-dlg').close?.()
-    $('live').textContent = `${keys.length} price${keys.length === 1 ? '' : 's'} applied.`
+    $('live').textContent = m('countPrices', { count: panelNumber(keys.length) })
     await loadPrices()
   } catch (err) {
     const stale = err?.code === 'stale_diff' || /stale_diff|out of date/.test(String(err?.message))
-    $('sync-body').insertAdjacentHTML('afterbegin', `<p class="status error">${esc(stale ? 'Prices changed since this sync. Sync again.' : `Couldn't apply: ${err?.message || err}`)}</p>`)
+    state.syncFeedback = stale ? { key: 'syncStale' } : { key: 'syncApplyFailed', values: { error: err?.message || err } }
+    renderSync(syncChecked())
     $('sync-apply').disabled = false
   }
 }
 
-async function openExplain(findingId) {
+function openExplain(findingId) {
   const dlg = $('explain-dlg')
-  $('explain-text').value = 'Building the prompt…'
-  $('explain-size').textContent = ''
+  state.explainInput = { ...filterInput(), findingId }
   if (!dlg.open) dlg.showModal?.()
+  return loadExplain()
+}
+
+async function loadExplain() {
+  const input = { ...state.explainInput, language: panelLanguage }
+  state.pendingExplain = input
+  $('explain-copy').disabled = true
+  $('explain-text').value = m('explainBuilding')
+  $('explain-size').textContent = ''
   try {
-    const res = await request('usage.explain', { ...filterInput(), findingId })
+    const res = await request('usage.explain', input)
+    if (state.pendingExplain !== input) return
     $('explain-text').value = res.prompt
-    $('explain-size').textContent = `≈ ${compact(res.estTokens)} prompt tokens`
+    $('explain-size').textContent = m('promptTokens', { total: localizedCompact(res.estTokens) })
+    $('explain-copy').disabled = false
   } catch (err) {
-    $('explain-text').value = `Couldn't build the prompt: ${err?.message || err}`
+    if (state.pendingExplain !== input) return
+    $('explain-text').value = m('explainFailed', { error: err?.message || err })
   }
 }
 
@@ -2177,8 +3070,8 @@ async function copyExplain() {
   } catch {
     try { ok = document.execCommand('copy') } catch {}
   }
-  $('explain-copy').textContent = ok ? 'Copied' : 'Press Ctrl+C to copy'
-  setTimeout(() => { $('explain-copy').textContent = 'Copy prompt' }, 2000)
+  $('explain-copy').textContent = ok ? m('copied') : m('copyKeys')
+  setTimeout(() => { $('explain-copy').textContent = m('copyPrompt') }, 2000)
 }
 
 function bindBreakdown() {
@@ -2215,6 +3108,7 @@ function bindBreakdown() {
   $('note').addEventListener('click', (e) => {
     if (!e.target.closest('#note-ok')) return
     try { globalThis.localStorage?.setItem(NOTE_KEY, '1') } catch {}
+    state.noteDismissed = true
     $('note').hidden = true
   })
   for (const id of ['sync-dlg', 'explain-dlg']) {
@@ -2242,8 +3136,8 @@ function bindTooltip() {
     if (!el) { tip.hidden = true; return }
     let data
     try { data = JSON.parse(el.getAttribute('data-tip')) } catch { return }
-    const fmt = (v) => (typeof v === 'number' ? `${compact(v)}${v >= 1000 ? ` (${v.toLocaleString()})` : ''}` : v)
-    tip.innerHTML = `<b>${esc(data.title)}</b>` + data.rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${esc(fmt(v))}</span></div>`).join('') + (data.total !== undefined ? `<div class="row"><span>Total</span><span>${esc(fmt(data.total))}</span></div>` : '')
+    const fmt = (v) => (typeof v === 'number' ? `${localizedCompact(v)}${v >= 1000 ? ` (${v.toLocaleString(panelLanguage)})` : ''}` : v)
+    tip.innerHTML = `<b>${esc(data.title)}</b>` + data.rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><span>${esc(fmt(v))}</span></div>`).join('') + (data.total !== undefined ? `<div class="row"><span>${esc(m('total'))}</span><span>${esc(fmt(data.total))}</span></div>` : '')
     tip.hidden = false
     const pad = 12
     const edge = 4
@@ -2416,6 +3310,7 @@ function bindControls() {
 
 if (typeof document !== 'undefined' && document.getElementById('app')) {
   bindControls()
+  bindLanguage()
   bindBreakdown()
   bindTooltip()
   firstLoad()

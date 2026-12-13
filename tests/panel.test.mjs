@@ -73,6 +73,7 @@ test('panel requests a report and renders every section', async () => {
   const { els, document } = fakeDom()
   const calls = []
   const orca = {
+    settings: { get: async () => 'en' },
     plugin: { request: async (name, input) => { calls.push([name, input]); return sampleReport(input.range, input.includeCache) }, on() {} },
     on() {},
   }
@@ -107,8 +108,8 @@ test('panel requests a report and renders every section', async () => {
   assert.match(get('sources').innerHTML, /src error/)
   assert.match(get('notice').textContent, /SSH login was refused/)
   assert.equal(get('ov-hosts').hidden, false)
-  assert.match(html, /data-range="7d" aria-checked="true">7d/)
-  assert.match(html, /data-range="1d" aria-checked="false" tabindex="-1">Today/)
+  assert.match(html, /data-range="7d" aria-checked="true" data-translate="range7">7d/)
+  assert.match(html, /data-range="1d" aria-checked="false" tabindex="-1" data-translate="today">Today/)
   get('ranges').listeners.click({ target: { closest: () => ({ dataset: { range: '1d', includeCache: true } }) } })
   await new Promise((r) => setTimeout(r, 20))
   assert.equal(JSON.stringify(calls.at(-1)), JSON.stringify(['usage.report', { range: '1d', includeCache: true }]))
@@ -128,14 +129,14 @@ test('panel shows an error state when the worker fails', async () => {
   assert.equal(els.get('status').hidden, false)
 })
 
-async function mountPanel(makeReport = (input) => sampleReport(input.range, input.includeCache), settings) {
+async function mountPanel(makeReport = (input) => sampleReport(input.range, input.includeCache), settings, interfaceLanguage = () => 'en') {
   const html = readFileSync(new URL('../panel/index.html', import.meta.url), 'utf8')
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1]
   const { els, document } = fakeDom()
   const calls = []
   const pluginEvents = {}
   // Price requests (the footer line) are not part of what these tests check.
-  const orca = { plugin: { request: async (name, input) => { if (name.startsWith('prices.')) return null; calls.push(JSON.parse(JSON.stringify({ name, input }))); return makeReport(input) }, on(name, handler) { pluginEvents[name] = handler } }, on() {}, settings }
+  const orca = { plugin: { request: async (name, input) => { if (name.startsWith('prices.')) return null; calls.push(JSON.parse(JSON.stringify({ name, input }))); return makeReport(input) }, on(name, handler) { pluginEvents[name] = handler } }, on() {}, settings: { ...settings, get: (key) => key === 'interfaceLanguage' ? interfaceLanguage() : settings?.get?.(key) } }
   const viewport = { innerWidth: 320, innerHeight: 600 }
   const events = {}
   vm.runInContext(script, vm.createContext({ document, orca, window: viewport, addEventListener: (name, handler) => { events[name] = handler }, console, Date, Intl, JSON, Math, setTimeout, clearTimeout }))
@@ -527,4 +528,37 @@ test('selecting an SSH source syncs just that host', async () => {
   await settle()
   assert.deepEqual(calls.filter((c) => c.name.startsWith('sources.')), [{ name: 'sources.sync', input: { id: 'ssh:devbox' } }])
   assert.equal(calls.at(-1).name, 'usage.report')
+})
+
+test('interface locale defaults to Russian and switches without fetching a new report', async () => {
+  let saved
+  const mounted = await mountPanel(undefined, {
+    get: async () => undefined,
+    set: async (key, value) => {
+      assert.equal(key, 'interfaceLanguage')
+      saved = value
+    }
+  }, () => saved)
+  const picker = mounted.get('interface-language')
+  assert.equal(picker.value, 'ru')
+  assert.match(mounted.get('tiles').innerHTML, /Токены/)
+  assert.match(mounted.get('tiles').innerHTML, /Доля попаданий/)
+  assert.match(mounted.get('breakdown').innerHTML, /Стоимость/)
+  assert.match(mounted.get('calendar').innerHTML, /Пн/)
+  mounted.click('ranges', { range: 'custom' })
+  mounted.get('start-date').value = '2999-01-01'
+  mounted.get('date-apply').listeners.click()
+  assert.match(mounted.get('date-error').textContent, /Укажите дату начала/)
+  const before = mounted.calls.length
+  picker.value = 'en'
+  await picker.listeners.change()
+  assert.equal(saved, 'en')
+  assert.match(mounted.get('tiles').innerHTML, /Tokens/)
+  assert.match(mounted.get('tiles').innerHTML, /Cache hit rate/)
+  assert.match(mounted.get('breakdown').innerHTML, /Cost/)
+  assert.match(mounted.get('calendar').innerHTML, /Mon/)
+  assert.match(mounted.get('date-error').textContent, /Pick a start date/)
+  assert.equal(mounted.calls.length, before)
+  const reopened = await mountPanel(undefined, undefined, () => saved)
+  assert.equal(reopened.get('interface-language').value, 'en')
 })

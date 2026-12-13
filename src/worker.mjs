@@ -1,6 +1,7 @@
 // Composition root: wires the scanners, the SSH sources and buildReport to Orca's panel, status bar,
 // settings and workspace hooks. This is the only file that knows Orca and the core together.
 // Every hook is best-effort: failures go to orca.log and never take the worker down.
+import { usageLanguage, usageMessage, usageMoney, usageNumber } from './core/i18n.mjs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import v8 from 'node:v8';
@@ -104,6 +105,9 @@ export function startWorker(orca, scanner, {
   let workspaces = null; // { at, roots } from workspace.list
   let settingsFailing = false;
   let lastSettings = {};
+  let latestStatusReport = null;
+  let statusLanguage = usageLanguage();
+  let statusLanguageVersion = 0;
   const warned = new Set();
   const sources = new Map(); // host -> { source, records, run }
   const closing = new Set();
@@ -165,7 +169,10 @@ export function startWorker(orca, scanner, {
     const key = viewKey(options);
     views.delete(key);
     // Explain использует только показатели уже открытого отчета и сам журналы не сканирует.
-    views.set(key, new Map(view.findings.map((finding) => [finding.id, buildExplainPrompt(finding)])));
+    views.set(key, new Map(view.findings.map((finding) => [finding.id, {
+      en: buildExplainPrompt(finding),
+      ru: buildExplainPrompt(finding, 'ru'),
+    }])));
     if (views.size > VIEWS_KEPT) views.delete(views.keys().next().value);
     return scope.scopeError ? { ...view, scopeError: scope.scopeError } : view;
   }
@@ -173,7 +180,7 @@ export function startWorker(orca, scanner, {
   function explain(options) {
     const explanation = views.get(viewKey(options))?.get(options.findingId);
     if (!explanation) throw invalidParams('finding unavailable; reopen Breakdown');
-    return explanation;
+    return explanation[options.language];
   }
 
   // The range's first local day less a day of margin for time zones and clock skew. 0 for 'all'.
@@ -345,10 +352,13 @@ export function startWorker(orca, scanner, {
   // Reads the settings. A failed read logs once and keeps the last settings that were read, so a
   // transient failure doesn't close every SSH host and drop extra folders.
   async function readConfig() {
+    const languageVersion = statusLanguageVersion;
     let settings = lastSettings;
     try {
       settings = (await orca.host.call('settings.get'))?.settings ?? {};
       lastSettings = settings;
+      // A settings read started before an explicit language change may complete afterwards.
+      if (languageVersion === statusLanguageVersion) statusLanguage = usageLanguage(settings.interfaceLanguage);
       settingsFailing = false;
     } catch (error) {
       if (!settingsFailing) orca.log(`Usage Insights: could not read settings, keeping the last ones: ${shortMessage(error)}`);
@@ -578,6 +588,25 @@ export function startWorker(orca, scanner, {
     }
   }
 
+  async function updateStatusBar() {
+    if (!statusBar || stopped || !latestStatusReport) return;
+    await orca.host.call('statusBar.update', { id: STATUS_ID, ...statusText(latestStatusReport, statusLanguage) });
+  }
+
+  const languageSubscription = orca.settings?.onDidChange?.(({ key }) => {
+    if (key !== 'interfaceLanguage' || stopped) return;
+    const version = ++statusLanguageVersion;
+    void Promise.resolve()
+      .then(() => orca.settings.get(key))
+      .then((language) => {
+        if (version !== statusLanguageVersion || stopped) return;
+        ++statusLanguageVersion;
+        statusLanguage = usageLanguage(language);
+        return updateStatusBar();
+      })
+      .catch(() => undefined);
+  });
+
   async function poll({ forceLocal = false } = {}) {
     try {
       const gathered = await gather({ force: forceLocal });
@@ -588,7 +617,8 @@ export function startWorker(orca, scanner, {
       lastPollDay = day;
       if (!statusBar) return;
       const report = reportFor(gathered.records, { range: '7d', catalog: await priceBook.catalog() });
-      await orca.host.call('statusBar.update', { id: STATUS_ID, ...statusText(report) });
+      latestStatusReport = report;
+      await updateStatusBar();
     } catch (error) {
       orca.log(`Usage Insights: ${error?.message ?? error}`);
     }
@@ -658,6 +688,7 @@ export function startWorker(orca, scanner, {
       clearTimeout(agentTimer);
       clearTimeout(gcTimer);
       agentSubscription?.dispose?.();
+      languageSubscription?.dispose?.();
       await agentRun;
       clearTimeout(timer);
       timer = null;
@@ -795,9 +826,9 @@ function parseBreakdownInput(input, at = new Date()) {
 }
 
 function parseExplainInput(input, at = new Date()) {
-  const { findingId, ...rest } = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const { findingId, language, ...rest } = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   if (typeof findingId !== 'string' || findingId === '' || findingId.length > 200) throw invalidParams('findingId must be a non-empty string');
-  return { ...parseReportInput(rest, at), findingId };
+  return { ...parseReportInput(rest, at), findingId, language: language === 'ru' ? 'ru' : 'en' };
 }
 
 function localDayKey(at) {
@@ -819,15 +850,20 @@ function shortMessage(error) {
 export { compact };
 
 // Status bar text and tooltip from a 7-day report: today's tokens, cost and cache hit rate.
-export function statusText(report) {
+export function statusText(report, language = 'en') {
   const today = report?.today ?? { total: 0, costUsd: 0 };
   const last = report?.daily?.[report.daily.length - 1];
   const read = last?.cacheRead ?? 0;
   const denom = read + (last?.input ?? 0) + (last?.cacheWrite ?? 0);
-  const hit = denom > 0 ? `${Math.min(99.9, Math.round((read / denom) * 1000) / 10).toFixed(1)}% cache hits` : 'no cache use yet';
+  const say = (key, values) => usageMessage(language, key, values);
+  const rate = Math.min(99.9, Math.round((read / denom) * 1000) / 10) / 100;
+  const hit = denom > 0
+    ? say('statusHits', { rate: usageNumber(language, rate, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }) })
+    : say('statusNoCache');
+  const total = language === 'en' ? compact(today.total) : usageNumber(language, today.total, { notation: 'compact', maximumFractionDigits: 1 });
   return {
-    text: `${compact(today.total)} today`,
-    tooltip: `Today: ${compact(today.total)} tokens · $${(today.costUsd ?? 0).toFixed(2)} est. · ${hit}. Click to show or hide the sidebar.`,
+    text: say('statusToday', { total }),
+    tooltip: say('statusTip', { total, cost: usageMoney(language, today.costUsd ?? 0), hit }),
   };
 }
 

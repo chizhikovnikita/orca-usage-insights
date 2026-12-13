@@ -104,6 +104,14 @@
           "90d",
           "All"
         ]
+      },
+      {
+        "key": "interfaceLanguage",
+        "title": "Interface language",
+        "type": "string",
+        "default": "ru",
+        "enum": ["ru", "en"],
+        "enumLabels": ["Русский", "English"]
       }
     ]
   },
