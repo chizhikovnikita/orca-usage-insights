@@ -1,8 +1,19 @@
 # Usage Insights — отчёт о безопасности
 
-13 декабря 2026 года. Репозиторий [chizhikovnikita/orca-usage-insights](https://github.com/chizhikovnikita/orca-usage-insights/tree/10b042b328033dc5d547ac0627eef61686abd2fb), версия 1.2.1. Проверен `main` на `10b042b328033dc5d547ac0627eef61686abd2fb`. До правок дерево было чистым. [Оригинал Etherll/orca-usage-insights](https://github.com/Etherll/orca-usage-insights/tree/10b042b328033dc5d547ac0627eef61686abd2fb) имел тот же SHA, расхождение истории 0/0. Локальные изменения хранятся на `audit/hardening`. Удалённая ветка не менялась.
+13 декабря 2026 года. Репозиторий [chizhikovnikita/orca-usage-insights](https://github.com/chizhikovnikita/orca-usage-insights/tree/10b042b328033dc5d547ac0627eef61686abd2fb), версия 1.2.1. Проверен `main` на `10b042b328033dc5d547ac0627eef61686abd2fb`. До правок дерево было чистым. [Оригинал Etherll/orca-usage-insights](https://github.com/Etherll/orca-usage-insights/tree/10b042b328033dc5d547ac0627eef61686abd2fb) имел тот же SHA, расхождение истории 0/0. Исправления находятся в ветке `audit/hardening`. Исходная ветка main сохранена.
 
 **Решение о допуске** — только проверка в изоляции. Исходные файлы после исправлений привязаны к [SHA256SUMS](SHA256SUMS). Для рабочего компьютера остаётся обязательной проверка поведения в [тестовом профиле](SECURE_INSTALLATION.md).
+
+## Проверенная ревизия
+
+Исправления и первоначальные отчёты зафиксированы в [`d6ced196c463240257abcf6c0d066b4127548679`](https://github.com/chizhikovnikita/orca-usage-insights/commit/d6ced196c463240257abcf6c0d066b4127548679). В [сводном отчёте](ORCA_PLUGINS_SECURITY_AUDIT.md) приведены результаты всех шести форков. Для проверки конкретной ревизии используйте [инструкцию по установке](SECURE_INSTALLATION.md).
+
+Историю проверили Gitleaks с учётом разобранных совпадений. Копию восстановили из Git-bundle и проверили через `git fsck`. Контрольные суммы совпали для всех файлов поставки (226). Скрипт контроля отклонил все синтетические подмены (3 из 3). Значения ниже относятся к указанному коммиту. При изменении README меняется и список сумм.
+
+| Документ на проверенной ревизии | SHA-256 |
+|---|---|
+| [SHA256SUMS](https://github.com/chizhikovnikita/orca-usage-insights/blob/d6ced196c463240257abcf6c0d066b4127548679/docs/security/SHA256SUMS) | `64b00e91172869f6447f91f3b3cc344d8b4eda346770c1162bf342c345c92459` |
+| [CycloneDX](https://github.com/chizhikovnikita/orca-usage-insights/blob/d6ced196c463240257abcf6c0d066b4127548679/docs/security/sbom/bom.cdx.json) | `6cf72d3249189e190a7f45faba0b9afa237475cd73bb23f406d5117eddae3b54` |
 
 ## Область и метод
 

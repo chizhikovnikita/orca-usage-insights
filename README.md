@@ -1,4 +1,5 @@
-> **Fork** [chizhikovnikita/orca-usage-insights](https://github.com/chizhikovnikita/orca-usage-insights), derived from [Etherll/orca-usage-insights](https://github.com/Etherll/orca-usage-insights). For a reviewed revision, follow the [installation and verification guide](docs/security/SECURE_INSTALLATION.md). Replace `<reviewed-40-hex-commit>` with the full approved SHA once published.
+> **Fork** [chizhikovnikita/orca-usage-insights](https://github.com/chizhikovnikita/orca-usage-insights), derived from [Etherll/orca-usage-insights](https://github.com/Etherll/orca-usage-insights). For a reviewed revision, follow the [installation and verification guide](docs/security/SECURE_INSTALLATION.md). Replace `<reviewed-40-hex-commit>` with the full approved SHA.
+> [Security audit and remaining risks](docs/security/ORCA_PLUGINS_SECURITY_AUDIT.md) · [SBOM](docs/security/sbom/bom.cdx.json)
 
 <h1 align="center">
   <img src="images/icon.png" alt="" height="72"><br>
