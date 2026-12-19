@@ -8,7 +8,7 @@
   Usage Insights
 </h1>
 
-<h3 align="center">See how much Claude Code, Codex and OpenCode you actually use, inside Orca.</h3>
+<h3 align="center">See how much Claude Code, Codex, OpenCode, Pi and Antigravity you actually use, inside Orca.</h3>
 
 <p align="center">
   <a href="#install">Install</a> •
@@ -35,7 +35,7 @@ Needs Orca 1.4.248 or newer.
 
 ## What you get
 
-The panel reads your Claude Code and Codex transcripts, plus the local OpenCode database, and turns them into:
+The panel reads your Claude Code, Codex and Pi transcripts, plus the local OpenCode and Antigravity (`agy`) databases, and turns them into:
 
 * **Totals** for today, 7 days, 30 days, 90 days, everything or dates you pick: tokens, estimated cost, today, cache hit rate, sessions and your streak.
 * **Daily charts** of tokens or cost, per token type and per provider.
@@ -61,7 +61,7 @@ One **Filters** menu narrows it down: only sessions that ran in an Orca worktree
   </tr>
 </table>
 
-Cost is an estimate at list API prices, so it's what the same tokens would cost on the API, not your bill. Claude, OpenAI and OpenCode models are priced, per exact model, with long-prompt tiers and 1-hour cache writes ([more below](#prices)). OpenCode model names keep their channel (`opencode/` for Console, `opencode-go/` for Go), since the same model can cost different amounts on each. A model with no price counts toward tokens, and its cost shows as `+`.
+Cost is estimated at list API prices. Claude, OpenAI, OpenCode and Mistral are priced by model, with long-prompt tiers and 1-hour cache writes where applicable ([more below](#prices)). OpenCode model names keep their channel (`opencode/` for Console, `opencode-go/` for Go), since the same model can cost different amounts on each. For Mistral model IDs used by Pi, such as `mistral-large-4` and `zai-glm-5-3`, **Sync prices** retrieves prices from models.dev. A model with no price counts toward tokens, and its cost shows as `+`.
 
 ## Breakdown
 
@@ -81,7 +81,7 @@ Switch the panel to **Breakdown** to see what the money went on. It splits the s
 Each pattern has an **Explain** button. It offers an anonymized prompt with a fixed pattern category, token and session counts, and estimated cost. Copy it into an agent for general advice. The prompt uses the Breakdown you already opened.
 
 
-`≈` marks a split that is estimated (several tool results in one turn are split by size). Spend that can't be split, such as usage on SSH hosts or in OpenCode, is listed under **Not analysed** with the reason. Breakdown follows the range, custom dates included, but not the model or cache-token filters. Opening Breakdown starts a local scan of transcripts in the range. Later scans in the same worker session can reuse in-memory details and read only new lines.
+`≈` marks a split that is estimated (several tool results in one turn are split by size). Spend that can't be split, such as usage on SSH hosts, in OpenCode or in Antigravity, is listed under **Not analysed** with the reason. Breakdown follows the range, custom dates included, but not the model or cache-token filters. Opening Breakdown starts a local scan of Claude Code, Codex and Pi transcripts in the range. Later scans in the same worker session can reuse in-memory details and read only new lines.
 
 ## Prices
 
@@ -114,9 +114,11 @@ The first entry changes one price of a known model, the second adds a new model,
 
 ## More machines and folders
 
-By default the plugin reads this machine's `~/.claude`, `~/.config/claude` and `~/.codex`, plus `CLAUDE_CONFIG_DIR` and `CODEX_HOME` when they're set, and every Claude profile and Codex account home Orca manages. A new account shows up on the next scan.
+By default the plugin reads this machine's `~/.claude`, `~/.config/claude`, `~/.codex` and `~/.pi/agent`, plus `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `PI_CODING_AGENT_DIR` when they're set, and every Claude profile and Codex account home Orca manages. A new account shows up on the next scan.
 
 OpenCode 2.x is read from `${XDG_DATA_HOME:-~/.local/share}/opencode/opencode.db` (on Windows, `%USERPROFILE%\.local\share\opencode`, not `%APPDATA%`), or from the file `OPENCODE_DB` names. Channel builds such as `opencode-dev.db` count too, and installs older than 2.x are read from their old tables. The database is opened read-only and only changed messages are read. **Refresh** also drops messages deleted in OpenCode. It needs `node:sqlite` (Node 22.5 or newer, which Orca ships); without it the source shows a warning and everything else still works. SSH hosts don't read OpenCode yet.
+
+Antigravity reads `~/.gemini/antigravity-cli/conversations/*.db`, or the `conversations` folder under `ANTIGRAVITY_APP_DATA_DIR` or `ANTIGRAVITY_CLI_DIR`. Each database is opened read-only. Repeated local scans use the saved generation index. Remote Antigravity databases require the Python 3 `sqlite3` module on the SSH host. Gemini models without a bundled price count toward tokens, and their cost shows as `+`.
 
 Histories from all of them are combined. A transcript that several accounts share counts once, and so does a hard link or a copied Codex turn. Codex turns are matched by turn ID, so a session resumed or copied under a new session ID still counts once. Older Codex logs have no turn IDs and can't be matched across sessions. The transcripts don't say which subscription paid for a turn, so the totals cover all accounts together. The source strip under the filters shows each folder's status, files, turns and latest usage, and a transcript that several folders share is counted in each of them there.
 
@@ -124,7 +126,7 @@ Click a folder there to leave it out, and click it again to count it again. A fo
 
 You can add more in **Settings → Plugins → Usage Insights**, one per line:
 
-**Extra folders**, for a WSL install, a second config folder or an old backup:
+Use **Extra Claude Code folders**, **Extra Codex folders** or **Extra Pi folders** for a WSL install, a second config folder or an old backup:
 
 ```text
 \\wsl.localhost\Ubuntu\home\you\.claude
@@ -138,7 +140,7 @@ devbox
 aws = ec2-1-2-3-4.compute.amazonaws.com
 ```
 
-Select a configured host in the source strip to sync that host over SSH. Every sync starts from this action. The connection uses your own `ssh` with keys or ssh-agent authentication, and the other machine needs to be Linux or macOS with Python 3. The remote reader filters each record before transfer. Without Python, SSH sync stops to avoid sending unfiltered transcripts. The first pull can take a while on a big history, then only metadata from new lines comes over. Each source shows its status with the reason if something fails.
+Select a configured host in the source strip to sync that host over SSH. Every sync starts from this action. The connection uses your own `ssh` with keys or ssh-agent authentication, and the other machine needs to be Linux or macOS with Python 3. The remote reader filters each record before transfer. Without Python, SSH sync stops to avoid sending unfiltered transcripts. The first pull can take a while on a big history. Subsequent syncs transfer metadata from new lines and changed Antigravity databases. Each source shows its status with the reason if something fails.
 
 Using an Orca server? Install the plugin there too, or add the server as an SSH host to see it here.
 
@@ -159,7 +161,7 @@ The first open after updating from 1.1.0 reads everything once, like a first ins
 
 Usage reports and Breakdown run locally. Selecting an SSH host starts a connection to that host and retrieves usage records. Clicking **Sync prices** downloads public price lists from `raw.githubusercontent.com` (LiteLLM) and `models.dev`. Model names and usage totals are compared locally after the lists arrive.
 
-**What it reads:** your Claude Code and Codex transcripts, including Codex's compressed `.jsonl.zst` files, and your local OpenCode SQLite database. Breakdown does not read OpenCode yet, so its spend shows under **Not analysed**.
+**What it reads:** Claude Code, Codex and Pi transcripts, including Codex's compressed `.jsonl.zst` files, and OpenCode and Antigravity SQLite databases. OpenCode and Antigravity spend appears under **Not analysed**.
 
 **What it keeps** in the usage cache is the token counts and the metadata needed to group usage and update it efficiently, including times, model names, project folders, session identifiers and scan cursors.
 

@@ -59,13 +59,17 @@ export function createFold(info = {}, state = null, { adopt = false } = {}) {
       case 'request':
         onRequest(event);
         break;
+      case 'spend':
+        onSpend(event);
+        break;
       default:
         break;
     }
   }
 
   function onCall({ id, target, op }) {
-    if (s.harness !== 'claude' || !target?.key) return;
+    // Read tracking feeds the repeat-reads finding; harnesses without read/edit ops skip it.
+    if ((s.harness !== 'claude' && s.harness !== 'pi') || !target?.key) return;
     if (op === 'read') {
       if (s.reads.includes(target.key) && id) s.repeats.push(id);
       else s.reads.push(target.key);
@@ -194,6 +198,17 @@ export function createFold(info = {}, state = null, { adopt = false } = {}) {
     if (ts && (!s.firstTs || ts < s.firstTs)) s.firstTs = ts;
     if (ts && (!s.lastTs || ts > s.lastTs)) s.lastTs = ts;
     s.prev = { ctx, output: u.output, time, model: req.model, cw1h: u.cacheWrite1h };
+  }
+
+  // Tokens spent outside the conversation (Pi's summaries, its cache warming, a tool's own model calls): the
+  // caller names the bucket, and what the next request's context is measured against stays as it was.
+  function onSpend({ ts, model, bucket, target, usage }) {
+    const u = cleanUsage(usage);
+    const at = Date.parse(ts);
+    const req = { slot: Number.isFinite(at) ? Math.floor(at / SLOT_MS) : 0, model: modelIdx(model), band: bandOf(u.input + u.cacheRead + u.cacheWrite), cwd: s.cwdAt ?? 0, cells: new Map() };
+    put(req, B[bucket] ?? B.unattributed, targetIdx(target ?? OWN.unattributed), 0, 0, u);
+    commit(req);
+    s.totalTokens += u.input + u.cacheRead + u.cacheWrite + u.output;
   }
 
   // One arrival takes all of it (measured); several share it by characters (estimated).

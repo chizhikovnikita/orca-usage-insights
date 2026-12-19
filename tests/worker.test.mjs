@@ -191,8 +191,8 @@ test('manifest is the trusted worker with exactly the declared keys', () => {
 
 test('manifest declares the source settings as multiline strings', () => {
   const manifest = JSON.parse(readFileSync(path.join(root, 'orca-plugin.json'), 'utf8'))
-  assert.deepEqual(manifest.contributes.settings.map((s) => s.key), ['extraClaudeFolders', 'extraCodexFolders', 'sshHosts', 'disabledFolders', 'defaultRange', 'interfaceLanguage'])
-  for (const setting of manifest.contributes.settings.slice(0, 4)) {
+  assert.deepEqual(manifest.contributes.settings.map((s) => s.key), ['extraClaudeFolders', 'extraCodexFolders', 'extraPiFolders', 'sshHosts', 'disabledFolders', 'defaultRange', 'interfaceLanguage'])
+  for (const setting of manifest.contributes.settings.slice(0, 5)) {
     assert.deepEqual(Object.keys(setting), ['key', 'title', 'description', 'type', 'multiline', 'default', 'placeholder'])
     assert.equal(setting.type, 'string')
     assert.equal(setting.multiline, true)
@@ -201,9 +201,10 @@ test('manifest declares the source settings as multiline strings', () => {
   }
   assert.equal(manifest.contributes.settings[0].title, 'Extra Claude Code folders')
   assert.equal(manifest.contributes.settings[1].title, 'Extra Codex folders')
-  assert.equal(manifest.contributes.settings[2].title, 'SSH hosts')
-  assert.match(manifest.contributes.settings[2].description, /Linux or macOS/)
-  assert.equal(manifest.contributes.settings[3].title, 'Turned-off transcript folders')
+  assert.equal(manifest.contributes.settings[2].title, 'Extra Pi folders')
+  assert.equal(manifest.contributes.settings[3].title, 'SSH hosts')
+  assert.match(manifest.contributes.settings[3].description, /Linux or macOS/)
+  assert.equal(manifest.contributes.settings[4].title, 'Turned-off transcript folders')
 })
 
 test('manifest declares the Default range setting as a picker of the panel ranges', () => {
@@ -499,6 +500,7 @@ test('settings folders are trimmed, ~ expands, comments and blanks drop, relativ
     settings: {
       extraClaudeFolders: `  ~/backup/.claude \n# archived\n\n${abs}\r\nrelative/dir\n~/backup/.claude`,
       extraCodexFolders: '~\n',
+      extraPiFolders: '~/backup/pi-agent\n',
       sshHosts: '',
     },
   });
@@ -508,7 +510,7 @@ test('settings folders are trimmed, ~ expands, comments and blanks drop, relativ
   await mock.handlers.get('usage.report')({});
   await mock.handlers.get('usage.report')({});
   const last = scanner.calls.roots.at(-1);
-  assert.deepEqual(last, { claude: [path.join(home, 'backup', '.claude'), abs], codex: [home], disabled: [] });
+  assert.deepEqual(last, { claude: [path.join(home, 'backup', '.claude'), abs], codex: [home], pi: [path.join(home, 'backup', 'pi-agent')], disabled: [] });
   assert.equal(mock.logs.filter((line) => /relative\/dir/.test(line)).length, 1, 'logged once across scans');
   await worker.stop();
 });
@@ -561,7 +563,7 @@ test('a failed settings read logs once, scans with no folders or hosts, and neve
   const first = await mock.handlers.get('usage.report')({});
   await mock.handlers.get('usage.report')({});
   assert.equal(mock.logs.filter((line) => /could not read settings/.test(line)).length, 1);
-  assert.deepEqual(scanner.calls.roots.at(-1), { claude: [], codex: [], disabled: [] });
+  assert.deepEqual(scanner.calls.roots.at(-1), { claude: [], codex: [], pi: [], disabled: [] });
   assert.equal(ssh.info.size, 0);
   assert.deepEqual(first.sources.map((s) => s.id), ['local']);
   mock.failSettings = false;
@@ -853,6 +855,9 @@ test('activate scans the real roots and deactivate flushes the cache under the c
     XDG_CONFIG_HOME: path.join(base, 'config'),
     CLAUDE_CONFIG_DIR: path.join(base, 'claude'),
     CODEX_HOME: path.join(base, 'codex'),
+    ANTIGRAVITY_APP_DATA_DIR: path.join(base, 'antigravity'),
+    ANTIGRAVITY_CLI_DIR: '',
+    PI_CODING_AGENT_DIR: '',
     ORCA_USER_DATA_PATH: path.join(base, 'orca-user-data'),
   };
   const saved = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));

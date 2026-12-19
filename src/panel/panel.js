@@ -298,7 +298,7 @@ function sourceLabel(source) {
   const type = m({ orca: 'sourceOrca', default: 'sourceDefault', environment: 'sourceEnv', extra: 'sourceFolder' }[source.source] || 'sourceFolder')
   let id = name
   if (source.source === 'orca') id = (name === 'home' ? parts.at(-2) || name : name).slice(0, 8)
-  else if (name === 'home' || name === 'claude' || name === 'codex') id = parts.slice(-2).join('/')
+  else if (name === 'home' || name === 'claude' || name === 'codex' || name === 'conversations') id = parts.slice(-2).join('/')
   return `${provider} · ${type} · ${id}`
 }
 
@@ -306,6 +306,7 @@ function sourceLabel(source) {
 // freshness. Healthy and turned-off roots fold into a details list. A folder's pill is a button that turns
 // it off or on. Errors and warnings show their message on hover and to screen readers.
 function renderSources(r) {
+  const sourceMessage = (s) => s.messageKey ? m(s.messageKey, s.messageParams) : s.message
   const list = r.sources || []
   const el = $('sources')
   const folders = list.filter((s) => s.kind === 'folder')
@@ -315,9 +316,10 @@ function renderSources(r) {
   if (!list.length) return
   const pill = (s) => {
     const state = STATE_WORDS[s.state] ? s.state : 'ok'
-    const empty = s.provider === 'opencode' ? m('sourceNoDb') : m('sourceNoTranscripts')
-    const meta = state === 'idle' ? m('sourceIdle') : state === 'off' ? m('sourceOff') : state === 'empty' ? empty : state === 'loading' ? m('sourceFetching') : state === 'error' ? m('sourceFailed') : state === 'warning' ? (s.message || m('sourceCheck')).toLowerCase().replace(/\.$/, '') : `${m('sourceTurns', { count: localizedCompact(s.records || 0) })} · ${ago(s.lastScanAt)}`
-    const detail = [s.path || '', s.source ? m('source', { name: s.source }) : '', state === 'empty' ? empty.replace(/^no /, 'No ') : m(STATE_WORDS[state]), s.message, s.files !== undefined ? m('sourceFiles', { count: panelNumber(s.files) }) : '', s.ms ? m('sourceScanned', { ms: panelNumber(s.ms) }) : '', s.latestRecordAt ? m('sourceLatest', { at: new Date(s.latestRecordAt).toLocaleString(panelLanguage) }) : ''].filter(Boolean).join(' · ')
+    const empty = s.provider === 'opencode' || s.provider === 'antigravity' ? m('sourceNoDb') : m('sourceNoTranscripts')
+    const message = sourceMessage(s)
+    const meta = state === 'idle' ? m('sourceIdle') : state === 'off' ? m('sourceOff') : state === 'empty' ? empty : state === 'loading' ? m('sourceFetching') : state === 'error' ? m('sourceFailed') : state === 'warning' ? (message || m('sourceCheck')).toLowerCase().replace(/\.$/, '') : `${m('sourceTurns', { count: localizedCompact(s.records || 0) })} · ${ago(s.lastScanAt)}`
+    const detail = [s.path || '', s.source ? m('source', { name: s.source }) : '', state === 'empty' ? empty.replace(/^no /, 'No ') : m(STATE_WORDS[state]), message, s.files !== undefined ? m('sourceFiles', { count: panelNumber(s.files) }) : '', s.ms ? m('sourceScanned', { ms: panelNumber(s.ms) }) : '', s.latestRecordAt ? m('sourceLatest', { at: new Date(s.latestRecordAt).toLocaleString(panelLanguage) }) : ''].filter(Boolean).join(' · ')
     const icon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOURCE_ICONS[s.kind] || SOURCE_ICONS.local}</svg>`
     const label = sourceLabel(s)
     const inner = `${icon}<span class="state" aria-hidden="true"></span><span class="name">${esc(label)}</span><span class="meta">${esc(meta)}</span>`
@@ -345,7 +347,7 @@ function renderSources(r) {
   const problems = list.filter((s) => s.state === 'error' || s.state === 'warning')
   const notes = []
   if (r.scopeError) notes.push(m('scopeFallback', { error: r.scopeError.replace(/\.?$/, '.') }))
-  for (const s of problems) notes.push(`${sourceLabel(s)}: ${s.message || m(STATE_WORDS[s.state])}`)
+  for (const s of problems) notes.push(`${sourceLabel(s)}: ${sourceMessage(s) || m(STATE_WORDS[s.state])}`)
   $('notice').hidden = !notes.length
   $('notice').textContent = notes.join('  ·  ')
 }

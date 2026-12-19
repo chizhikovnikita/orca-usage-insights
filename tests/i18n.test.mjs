@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { USAGE_LANGUAGES, usageMessage, usageMoney, usageLanguage } from '../src/core/i18n.mjs'
+import { USAGE_LANGUAGES, setUsageViewLanguage, usageMessage, usageMoney, usageLanguage } from '../src/core/i18n.mjs'
 import { statusText } from '../src/worker.mjs'
+import { REASON_INFO } from '../src/panel/breakdown.js'
 
 test('both message catalogs have nonempty values, matching keys and parameters', () => {
   const { en, ru } = USAGE_LANGUAGES
@@ -29,4 +30,15 @@ test('locale and currency only affect presentation', () => {
   assert.match(usageMoney('ru', report.today.costUsd), /12,34.*\$/u)
   assert.equal(usageMoney('en', report.today.costUsd), '$12.34')
   assert.equal(JSON.stringify(report), input)
+})
+
+test('new providers use the active interface language in Breakdown and source warnings', () => {
+  setUsageViewLanguage('ru')
+  assert.equal(REASON_INFO.antigravity.label, 'Сеансы Antigravity')
+  assert.match(REASON_INFO.opencode.next, /журналы Claude Code, Codex и Pi/)
+  assert.match(usageMessage('ru', 'antigravityListFailed', { code: 'EACCES' }), /Не удалось.*EACCES/)
+  setUsageViewLanguage('en')
+  assert.equal(REASON_INFO.antigravity.label, 'Antigravity sessions')
+  assert.match(REASON_INFO.opencode.next, /Claude Code, Codex and Pi transcripts/)
+  assert.match(usageMessage('en', 'antigravityListFailed', { code: 'EACCES' }), /Cannot list.*EACCES/)
 })

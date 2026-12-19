@@ -9,6 +9,8 @@ const LF_BYTES = Buffer.from('\n');
 const EMPTY = Buffer.alloc(0);
 const CHUNK_BYTES = 4 << 20;
 const TRANSCRIPT = /\.jsonl(\.zst)?$/i;
+// Pi names a file <time>_<session id>; records and digests name the session by the id alone.
+export const fileSession = (kind, name) => (kind === 'pi' ? name.replace(/^\d{4}-\d{2}-\d{2}T[\d-]+Z?_/, '') : name);
 const COMPRESSED = /\.zst$/i;
 
 const STAT_LIMIT = 64;
@@ -43,7 +45,8 @@ export async function listTranscripts({ fs, platform = process.platform, roots, 
   const statAll = (paths) =>
     mapLimit(paths.filter((path) => !statted.has(path)), STAT_LIMIT, async (path) => {
       try {
-        statted.set(path, await fs.stat(path));
+        const stat = await fs.stat(path);
+        statted.set(path, { stat, linkStat: await exactLinkStat(fs, path, stat) });
       } catch {
         statted.set(path, null);
       }
@@ -142,19 +145,19 @@ export async function listTranscripts({ fs, platform = process.platform, roots, 
     }
     await statAll(paths);
     for (const path of paths) {
-      const fileStat = statted.get(path);
-      const id = physicalId(path, fileStat, platform);
+      const { stat, linkStat } = statted.get(path) ?? {};
+      const id = physicalId(path, linkStat, platform);
       let canonical = claimed.get(id);
       if (canonical === undefined) {
         canonical = path;
         claimed.set(id, path);
-        if (fileStat) stats.set(path, fileStat);
+        if (stat) stats.set(path, stat);
         out.push({
           path,
           kind,
-          ctx: { sessionId: p.basename(path).replace(TRANSCRIPT, ''), project: p.basename(p.dirname(path)) },
+          ctx: { sessionId: fileSession(kind, p.basename(path).replace(TRANSCRIPT, '')), project: p.basename(p.dirname(path)) },
           compressed: COMPRESSED.test(path),
-          fileId: inodeOf(fileStat),
+          fileId: inodeOf(linkStat),
         });
       }
       entry.paths.add(canonical);
@@ -179,6 +182,18 @@ function inodeOf(st) {
 
 function exactInteger(value, minimum) {
   return typeof value === 'bigint' ? value >= BigInt(minimum) : Number.isSafeInteger(value) && value >= minimum;
+}
+
+// Request an exact identity only when the ordinary stat rounded a shared file's device or inode.
+// Keep the ordinary size and timestamp for cache keys, and fall back to path identity if the file changed.
+async function exactLinkStat(fs, path, stat) {
+  const rounded = [stat.dev, stat.ino].some((value) => Number.isInteger(value) && !Number.isSafeInteger(value));
+  if (!rounded || !exactInteger(stat.nlink, 2)) return stat;
+  const exact = await fs.stat(path, { bigint: true }).catch(() => null);
+  if (typeof exact?.dev !== 'bigint' || typeof exact.ino !== 'bigint'
+      || Number(exact.dev) !== stat.dev || Number(exact.ino) !== stat.ino || Number(exact.nlink) !== stat.nlink
+      || Number(exact.size) !== stat.size || Number(exact.mtimeMs) !== Math.trunc(stat.mtimeMs)) return stat;
+  return exact;
 }
 
 async function mapLimit(items, limit, fn) {

@@ -116,7 +116,7 @@ export function startWorker(orca, scanner, {
   let pending = null;
   const inFlight = new Set();
 
-  let lastExtra = { claude: [], codex: [], disabled: [] };
+  let lastExtra = { claude: [], codex: [], pi: [], disabled: [] };
   let digestScanner = null;
   let digestJob = null;
   let digestWaiting = false;
@@ -215,7 +215,7 @@ export function startWorker(orca, scanner, {
   // null means still running: the caller answers { loading } and usage.changed follows.
   function digestsWithin(waitMs, since = 0, sessions = null) {
     digestScanner ??= makeDigestScanner();
-    const folders = JSON.stringify([lastExtra.claude ?? [], lastExtra.codex ?? [], lastExtra.disabled ?? []]);
+    const folders = JSON.stringify([lastExtra.claude ?? [], lastExtra.codex ?? [], lastExtra.pi ?? [], lastExtra.disabled ?? []]);
     if (!digestJob || digestJob.since > since || digestJob.folders !== folders) {
       const job = digestScanner
         .scan({ extra: lastExtra, since, sessions })
@@ -367,6 +367,7 @@ export function startWorker(orca, scanner, {
     return {
       claude: folderList(settings?.extraClaudeFolders, 'Extra Claude Code folder'),
       codex: folderList(settings?.extraCodexFolders, 'Extra Codex folder'),
+      pi: folderList(settings?.extraPiFolders, 'Extra Pi folder'),
       hosts: sshEntries(settingLines(settings?.sshHosts)),
       disabled: [...new Set(settingLines(settings?.disabledFolders).map((line) => expandHome(line, { platform, home })))],
     };
@@ -503,7 +504,7 @@ export function startWorker(orca, scanner, {
   // Фоновый опрос, отчеты и Breakdown используют готовые SSH-метрики. Сеть открывает только sources.sync.
   async function gather({ force }) {
     const config = await readConfig();
-    lastExtra = { claude: config.claude, codex: config.codex, disabled: config.disabled };
+    lastExtra = { claude: config.claude, codex: config.codex, pi: config.pi, disabled: config.disabled };
     scanner.setExtraRoots(lastExtra);
     reconcile(config.hosts);
     const hosts = [...sources];
@@ -559,6 +560,7 @@ export function startWorker(orca, scanner, {
       records: folder.records,
       ...stamp,
       ...(folder.message ? { message: folder.message } : {}),
+      ...(folder.messageKey ? { messageKey: folder.messageKey, messageParams: folder.messageParams } : {}),
     }));
     return { records: result.records, files: filesOf(result), names: result.names, changed: result.changed === true, statuses: [local, ...folders] };
   }

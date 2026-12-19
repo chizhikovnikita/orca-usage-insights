@@ -17,7 +17,8 @@ export const BUCKET_INFO = {
 
 export const REASON_INFO = {
   ssh: { get label() { return usageViewMessage('reasonSSH') }, get next() { return usageViewMessage('breakdownReadsTranscriptsOnThisMachineOnlySshUsageStillCountsInThe') } },
-  opencode: { get label() { return usageViewMessage('reasonOpenCode') }, get next() { return usageViewMessage('breakdownReadsClaudeCodeAndCodexTranscriptsOpencodeUsageStillCount') } },
+  opencode: { get label() { return usageViewMessage('reasonOpenCode') }, get next() { return usageViewMessage('reasonOpenCodeHint') } },
+  antigravity: { get label() { return usageViewMessage('reasonAntigravity') }, get next() { return usageViewMessage('reasonAntigravityHint') } },
   zstd: { get label() { return usageViewMessage('reasonZstd') }, get next() { return usageViewMessage('reasonZstdHint') } },
   'too-large': { get label() { return usageViewMessage('reasonSize') }, get next() { return usageViewMessage('compressedTranscriptsOver64MbAreSkipped') } },
   parse: { get label() { return usageViewMessage('reasonParse') }, get next() { return usageViewMessage('seeTheThisMachineStatusAboveForWhichFilesFailed') } },

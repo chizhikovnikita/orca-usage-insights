@@ -70,10 +70,10 @@ function recordingFs(hooks = {}) {
   };
   const fs = {
     ...fsp,
-    async stat(file) {
+    async stat(file, options) {
       log.stats++;
       await hooks.stat?.(file);
-      return fsp.stat(file);
+      return fsp.stat(file, options);
     },
     async readdir(dir, options) {
       log.readdir.push(options);
@@ -1028,7 +1028,7 @@ test('defaults, environment homes and Orca accounts union with hardlink and copi
   assert.equal(next.folders.find((f) => f.path === nextAccount).records, 1);
 });
 
-test('multiple managed Claude profiles symlinked to the default projects are visible and scanned once', async (t) => {
+test('multiple managed Claude profiles linked to the default projects are visible and scanned once', async (t) => {
   const fx = await fixture(t);
   const data = path.join(fx.base, 'orca');
   const roots = [];
@@ -1036,7 +1036,7 @@ test('multiple managed Claude profiles symlinked to the default projects are vis
     const root = path.join(data, 'claude-profiles', name, 'home');
     roots.push(root);
     await fsp.mkdir(root, { recursive: true });
-    await fsp.symlink(path.join(fx.claude, 'projects'), path.join(root, 'projects'), 'dir');
+    await fsp.symlink(path.join(fx.claude, 'projects'), path.join(root, 'projects'), process.platform === 'win32' ? 'junction' : 'dir');
   }
   await fsp.writeFile(fx.file('a.jsonl'), lines(claudeLine({ id: 'm1' })));
   const rec = recordingFs();
